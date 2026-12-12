@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../core/appState.dart';
+import '../../core/appUiStyle.dart';
 import 'mediaMotionTokens.dart';
 
 
@@ -40,11 +42,19 @@ class _SettingsDisclosureState extends State<SettingsDisclosure>
         if (mounted && generation == _generation) widget.onSettled?.call(open);
       });
     } else {
+      
+      
+      
+      final bool nothing = AppState.isNothingStyle;
       _progress
           .animateTo(
             target,
-            duration: MediaMotionTokens.settingsDuration(open),
-            curve: MediaMotionTokens.settingsSurfaceCurve,
+            duration: nothing
+                ? (open ? NothingMotion.surface : NothingMotion.section)
+                : MediaMotionTokens.settingsDuration(open),
+            curve: nothing
+                ? NothingMotion.curve
+                : MediaMotionTokens.settingsSurfaceCurve,
           )
           .orCancel
           .then(
@@ -96,21 +106,39 @@ class _SettingsDisclosureState extends State<SettingsDisclosure>
           child: widget.child,
           builder: (context, child) {
             final position = _progress.value;
-            final delta = _reduced ? 0.0 : 18 * (1 - position);
+            if (!AppState.isNothingStyle) {
+              
+              final delta = _reduced ? 0.0 : 18 * (1 - position);
+              return TickerMode(
+                enabled: widget.open || _progress.isAnimating,
+                child: ClipRect(
+                  child: Opacity(
+                    opacity: MediaMotionTokens.surfaceOpacityCurve.transform(
+                      position,
+                    ),
+                    child: Transform.translate(
+                      offset: widget.axis == Axis.vertical
+                          ? Offset(0, delta)
+                          : Offset(widget.fromLeft ? -delta : delta, 0),
+                      child: child,
+                    ),
+                  ),
+                ),
+              );
+            }
+            
+            
+            
+            
             return TickerMode(
               enabled: widget.open || _progress.isAnimating,
               child: ClipRect(
-                child: Opacity(
-                  opacity: MediaMotionTokens.surfaceOpacityCurve.transform(
-                    position,
-                  ),
-                  child: Transform.translate(
-                    offset: widget.axis == Axis.vertical
-                        ? Offset(0, delta)
-                        : Offset(widget.fromLeft ? -delta : delta, 0),
-                    child: child,
-                  ),
+                clipper: _SettingsRevealClipper(
+                  axis: widget.axis,
+                  fromLeft: widget.fromLeft,
+                  progress: _reduced ? 1.0 : position,
                 ),
+                child: child,
               ),
             );
           },
@@ -123,4 +151,44 @@ class _SettingsDisclosureState extends State<SettingsDisclosure>
     _progress.dispose();
     super.dispose();
   }
+}
+
+
+
+class _SettingsRevealClipper extends CustomClipper<Rect> {
+  _SettingsRevealClipper({
+    required this.axis,
+    required this.fromLeft,
+    required this.progress,
+  });
+
+  final Axis axis;
+  final bool fromLeft;
+  final double progress;
+
+  @override
+  Rect getClip(Size size) {
+    final p = progress.clamp(0.0, 1.0);
+    if (axis == Axis.vertical) {
+      final height = size.height * p;
+      
+      
+      return Rect.fromLTWH(0, 0, size.width, height);
+    }
+    final width = size.width * p;
+    
+    
+    return Rect.fromLTWH(
+      fromLeft ? size.width - width : 0,
+      0,
+      width,
+      size.height,
+    );
+  }
+
+  @override
+  bool shouldReclip(_SettingsRevealClipper oldClipper) =>
+      oldClipper.axis != axis ||
+      oldClipper.fromLeft != fromLeft ||
+      oldClipper.progress != progress;
 }

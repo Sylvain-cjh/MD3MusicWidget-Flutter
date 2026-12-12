@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/appState.dart';
+import '../../core/appUiStyle.dart';
 import '../animations/mediaMotionTokens.dart';
 import 'smoothRoundedClip.dart';
 
@@ -25,8 +26,79 @@ class SlideMenu extends StatelessWidget {
         ? const Offset(0.10, 0)
         : const Offset(-0.10, 0);
     final reveal = animation.drive(
-      CurveTween(curve: MediaMotionTokens.compactSurfaceCurve),
+      CurveTween(
+        
+        
+        curve: AppState.isNothingStyle
+            ? NothingMotion.curve
+            : MediaMotionTokens.compactSurfaceCurve,
+      ),
     );
+
+    if (AppState.isNothingStyle) {
+      final scheme = AppState.currentScheme;
+      return FadeTransition(
+        
+        
+        opacity: reveal,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: offsetBegin,
+            end: Offset.zero,
+          ).animate(reveal),
+          
+          
+          
+          child: Container(
+            margin: const EdgeInsets.all(8),
+            clipBehavior: Clip.antiAlias,
+            
+            
+            decoration: ShapeDecoration(
+              color: scheme.surfaceContainerHigh,
+              shape: SmoothSurfaceCorners.shape(
+                BorderRadius.circular(NothingTokens.controlRadius + 2),
+                side: BorderSide(color: scheme.outline),
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _nothingItem('01', '偏好设置中心', onSettingsTap, scheme),
+                Container(height: 1, color: scheme.outlineVariant),
+                _nothingItem('02', '完全退出组件', onExitTap, scheme, danger: true),
+                Container(height: 1, color: scheme.outlineVariant),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                  child: Row(
+                    children: [
+                      Text(
+                        'NOTHING',
+                        style: NothingTokens.mono(
+                          const TextStyle(),
+                          fontSize: 8,
+                          color: scheme.onSurfaceVariant,
+                        ).copyWith(letterSpacing: 0.16),
+                      ),
+                      const Spacer(),
+                      Text(
+                        '02',
+                        style: NothingTokens.mono(
+                          const TextStyle(),
+                          fontSize: 8,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return FadeTransition(
       opacity: reveal.drive(
@@ -71,6 +143,67 @@ class SlideMenu extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _nothingItem(
+    String index,
+    String label,
+    VoidCallback onClick,
+    ColorScheme scheme, {
+    bool danger = false,
+  }) {
+    
+    
+    final color = scheme.onSurface;
+    return InkWell(
+      onTap: onClick,
+      child: SizedBox(
+        height: 44,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: [
+              Container(
+                padding: danger
+                    ? const EdgeInsets.symmetric(horizontal: 3, vertical: 1)
+                    : null,
+                color: danger ? scheme.onSurface : null,
+                child: Text(
+                  index,
+                  style: NothingTokens.mono(
+                    const TextStyle(),
+                    fontSize: NothingTokens.labelSize,
+                    color: danger ? scheme.surface : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: NothingTokens.displayFont,
+                    fontFamilyFallback: NothingTokens.fontFallback,
+                    fontSize: NothingTokens.captionSize,
+                    letterSpacing: 0.2,
+                    fontWeight: FontWeight.w500,
+                    color: color,
+                  ),
+                ),
+              ),
+              Text(
+                '>',
+                style: NothingTokens.mono(
+                  const TextStyle(),
+                  fontSize: NothingTokens.labelSize,
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                ),
+              ),
+            ],
           ),
         ),
       ),

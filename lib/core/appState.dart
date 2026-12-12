@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:file_picker/file_picker.dart';
 import 'blurredArtworkProvider.dart';
 import 'appTypography.dart';
+import 'appUiStyle.dart';
 import 'audioOutputs.dart';
 
 import 'mediaProvider.dart';
@@ -33,69 +34,14 @@ import 'nextUpPreviewController.dart';
 import 'persistentCache.dart';
 import 'lyricsDiskCache.dart';
 import 'trackNavigationDirection.dart';
+import 'appModels.dart';
 
 
 
+export 'appModels.dart';
 part 'appSettingsPersistence.dart';
-
-enum MD3Shape {
-  circle,
-  stadium,
-  roundedMedium,
-  roundedLarge,
-  roundedExtraSmall,
-  roundedSmall,
-  roundedExtraLarge,
-}
-
-enum GlowMode { waterfall, wallpaper, ambient }
-
-enum SpectrumMode { off, bars, mirror, waveform }
-
-enum LyricsProviderChoice { lrclib, localLrc, qqMusic, neteaseCloud, amll }
-
-enum LyricsTransitionStyle {
-  fade,
-  rise,
-  descend,
-  sideways,
-  zoom,
-  none,
-  film,
-  flip,
-  settle,
-  wipe,
-}
-
-enum CoverTransitionStyle {
-  softSlide,
-  fade,
-  filmVertical,
-  filmHorizontal,
-  flipHorizontal,
-  flipVertical,
-  stack,
-  none,
-}
-
-enum TrackTextTransitionStyle {
-  particles,
-  fade,
-  rise,
-  sideways,
-  zoom,
-  descend,
-  settle,
-  sweep,
-}
-
-enum TrackTextExitStyle { fade, rise, descend, sideways, shrink }
-
-enum MD3ProgressStyle { linear, pill, segmented }
-
-enum WidgetLayout { horizontal, vertical }
-
-enum ComponentSizeMode { small, standard, large, custom }
+part 'appMediaTone.dart';
+part 'appWindowMetrics.dart';
 
 class AppState {
   static Future<void> Function()? externalMediaStopper;
@@ -303,78 +249,13 @@ class AppState {
     _updateMediaTextColor();
   }
 
-  static final ValueNotifier<Color> mediaTextColor = ValueNotifier<Color>(
-    Colors.white,
-  );
-  static Color? _previousArtworkTone;
-  static Color? _targetArtworkTone;
-  static int _artworkToneChangedAt = 0;
-  static Timer? _mediaTextToneTimer;
-  static Color? get _estimatedArtworkTone => Color.lerp(
-    _previousArtworkTone,
-    _targetArtworkTone,
-    ((_playbackClock.elapsedMilliseconds - _artworkToneChangedAt) / 800).clamp(
-      0.0,
-      1.0,
-    ),
-  );
-  static void setArtworkTone(Color? color) {
-    _previousArtworkTone = _targetArtworkTone == null
-        ? color
-        : _estimatedArtworkTone;
-    _targetArtworkTone = color;
-    _artworkToneChangedAt = _playbackClock.elapsedMilliseconds;
-    _mediaTextToneTimer?.cancel();
-    _updateMediaTextColor();
-    if (_previousArtworkTone == _targetArtworkTone) return;
-    _mediaTextToneTimer = Timer.periodic(const Duration(milliseconds: 50), (
-      timer,
-    ) {
-      _updateMediaTextColor();
-      if (_playbackClock.elapsedMilliseconds - _artworkToneChangedAt >= 800) {
-        timer.cancel();
-        _mediaTextToneTimer = null;
-      }
-    });
-  }
-
-  static void finishArtworkToneTransition() {
-    _mediaTextToneTimer?.cancel();
-    _mediaTextToneTimer = null;
-    _previousArtworkTone = _targetArtworkTone;
-    _artworkToneChangedAt = _playbackClock.elapsedMilliseconds - 800;
-    _updateMediaTextColor();
-  }
-
-  static Color get estimatedMediaBackdrop {
-    final dark = themeBrightness == Brightness.dark;
-    final surface = dark
-        ? (enableGlow
-              ? currentScheme.surfaceContainerLow
-              : enableOledTheme
-              ? Colors.black
-              : currentScheme.surfaceContainerHigh)
-        : enableGlow
-        ? currentScheme.surface
-        : currentScheme.surfaceContainerHighest;
-    final tone = _estimatedArtworkTone;
-    final imageColor = enableGlow && tone != null
-        ? Color.alphaBlend(tone, surface)
-        : surface;
-    final lum = currentScheme.surface.computeLuminance();
-    final opacity = dark
-        ? (0.25 + lum * 0.50).clamp(0.25, 0.75)
-        : (0.25 + (1 - lum) * 0.40).clamp(0.25, 0.65);
-    return Color.alphaBlend(
-      (dark ? Colors.black : Colors.white).withValues(alpha: opacity),
-      imageColor,
-    );
-  }
-
+  static ValueNotifier<Color> get mediaTextColor => _mediaTextColor;
+  static void setArtworkTone(Color? color) => _setArtworkTone(color);
+  static void finishArtworkToneTransition() => _finishArtworkToneTransition();
+  static Color get estimatedMediaBackdrop => _estimatedMediaBackdrop();
   static Color readableMediaColor(Color background) =>
-      background.computeLuminance() > 0.179 ? Colors.black : Colors.white;
-  static void _updateMediaTextColor() =>
-      mediaTextColor.value = readableMediaColor(estimatedMediaBackdrop);
+      _readableMediaColor(background);
+  static void _updateMediaTextColor() => _updateMediaTextColorValue();
 
   static Future<void> applyCacheLimits() async {
     await Future.wait([
@@ -619,7 +500,19 @@ class AppState {
   static Brightness themeBrightness = Brightness.dark;
 
   static bool enableGlow = true;
-  static bool enableNavigationGlass = false;
+  static NavigationGlassTier navigationGlassTier = NavigationGlassTier.off;
+  static bool get enableNavigationGlass =>
+      navigationGlassTier != NavigationGlassTier.off;
+  static set enableNavigationGlass(bool value) {
+    if (!value) {
+      navigationGlassTier = NavigationGlassTier.off;
+    } else if (navigationGlassTier == NavigationGlassTier.off) {
+      navigationGlassTier = NavigationGlassTier.standard;
+    }
+  }
+
+  static double get navigationGlassGear =>
+      navigationGlassTier == NavigationGlassTier.lens ? 1 : 0;
   static GlowMode glowMode = GlowMode.waterfall;
   static bool glowCustom = false;
   static const defaultGlowBlur = 80.0;
@@ -731,6 +624,21 @@ class AppState {
   static const double defaultLyricsFontSize = 14.0;
   static LyricsProviderChoice lyricsProviderChoice =
       LyricsProviderChoice.lrclib;
+  static LyricsPresentation lyricsPresentation = LyricsPresentation.line;
+  static const double lyricsLineExtent = 64;
+  static const double lyricsAppleExtent = 148;
+
+  
+  
+  static double get lyricsReservedExtent =>
+      lyricsPresentation == LyricsPresentation.apple
+      ? lyricsAppleExtent
+      : lyricsLineExtent;
+
+  
+  static double get lyricsStripHeight =>
+      lyricsPresentation == LyricsPresentation.apple ? 128 : 48;
+
   static LyricsTransitionStyle lyricsTransitionStyle =
       LyricsTransitionStyle.fade;
   static bool lyricsAnimationsLinked = true;
@@ -755,7 +663,27 @@ class AppState {
       CoverTransitionStyle.softSlide;
   static bool showPlaybackControls = true;
   static bool showHomeAudioOutput = true;
+
+  
+  
+  
+  static bool nothingCoverSpin = false;
+
+  
+  static NothingProgressStyle nothingProgressStyle =
+      NothingProgressStyle.segmented;
   static final audioOutputs = AudioOutputs();
+
+  
+  
+  static String get currentAudioOutputName {
+    final audio = audioOutputs;
+    for (final device in audio.outputs) {
+      if (device.id == audio.defaultId) return device.name;
+    }
+    return '';
+  }
+
   static const int defaultCoverVolumeStep = 3;
   static const int maxCoverVolumeStep = 15;
   static bool coverVolumeEnabled = true;
@@ -775,6 +703,16 @@ class AppState {
   static final performanceRevision = ValueNotifier<int>(0);
   static void notifyPerformanceChanged() => performanceRevision.value++;
   static DynamicSchemeVariant themeVariant = DynamicSchemeVariant.tonalSpot;
+
+  
+  
+  static AppUiStyle uiStyle = AppUiStyle.material;
+  static bool get isNothingStyle => uiStyle == AppUiStyle.nothing;
+
+  
+  
+  static bool get navigationGlassActive =>
+      !isNothingStyle && enableNavigationGlass;
 
   
   static String currentFontFamily = defaultFontFamily;
@@ -826,20 +764,29 @@ class AppState {
     fontSize: fontSize,
     displayScale: componentScale,
   );
-  static (ColorScheme, String, double)? _typographyThemeKey;
+  static (ColorScheme, String, double, AppUiStyle)? _typographyThemeKey;
   static ThemeData? _typographyTheme;
   static ThemeData buildTheme() {
-    final key = (currentScheme, effectiveGlobalFontFamily, componentScale);
+    final bool nothing = isNothingStyle;
+    final String family = nothing
+        ? NothingTokens.displayFont
+        : effectiveGlobalFontFamily;
+    final key = (currentScheme, family, componentScale, uiStyle);
     if (key == _typographyThemeKey && _typographyTheme != null) {
       return _typographyTheme!;
     }
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: currentScheme,
-      fontFamily: effectiveGlobalFontFamily,
-      fontFamilyFallback: textFontFallback,
+      fontFamily: family,
+      fontFamilyFallback: nothing
+          ? NothingTokens.fontFallback
+          : textFontFallback,
     );
     _typographyThemeKey = key;
+    if (nothing) {
+      return _typographyTheme = NothingTokens.apply(base);
+    }
     return _typographyTheme = base.copyWith(
       textTheme: AppTypography.refineTheme(
         base.textTheme,
@@ -892,79 +839,50 @@ class AppState {
   static double customComponentScale = 1.0;
   
   
-  static const double standardDisplayScale = 0.90;
-  static const double minimumSizeRatio = 0.72;
-  static const double maximumSizeRatio = 1.50;
-  static const double minimumComponentScale =
-      minimumSizeRatio * standardDisplayScale;
-  static const double maximumComponentScale =
-      maximumSizeRatio * standardDisplayScale;
+  static const double standardDisplayScale = _standardDisplayScale;
+  static const double minimumSizeRatio = _minimumSizeRatio;
+  static const double maximumSizeRatio = _maximumSizeRatio;
+  static const double minimumComponentScale = _minimumComponentScale;
+  static const double maximumComponentScale = _maximumComponentScale;
 
-  static double scaleForSizeMode(ComponentSizeMode mode) => switch (mode) {
-    ComponentSizeMode.small => 0.82,
-    ComponentSizeMode.standard => 1.0,
-    ComponentSizeMode.large => 1.22,
-    ComponentSizeMode.custom => customComponentScale.clamp(
-      minimumSizeRatio,
-      maximumSizeRatio,
-    ),
-  };
-
+  static double scaleForSizeMode(ComponentSizeMode mode) =>
+      _scaleForSizeMode(mode, customComponentScale);
   static double get componentScale =>
-      standardDisplayScale * scaleForSizeMode(componentSizeMode);
+      _standardDisplayScale * scaleForSizeMode(componentSizeMode);
   static bool get isCustomComponentSize =>
       componentSizeMode == ComponentSizeMode.custom;
 
-  static const double _menuExtraSpace = 200.0;
-  static const double cardMargin = 0.0;
-  static double innerPlayerWidthOf(WidgetLayout l) =>
-      l == WidgetLayout.vertical ? 340.0 : 480.0;
-  static double corePlayerHeightOf(WidgetLayout l) => l == WidgetLayout.vertical
-      ? (showPlaybackControls ? 520.0 : 448.0)
-      : (showPlaybackControls ? 176.0 : 140.0);
+  static const double cardMargin = _cardMargin;
+  static double innerPlayerWidthOf(WidgetLayout l) => _innerPlayerWidthOf(l);
+  static double corePlayerHeightOf(WidgetLayout l) => _corePlayerHeightOf(l);
   static double spectrumPanelExtentOf(WidgetLayout l) =>
-      spectrumMode == SpectrumMode.off && !performanceMonitorVisible
-      ? 0.0
-      : 64.0;
-  static double lyricsPanelExtentOf(WidgetLayout l) => showLyrics ? 64.0 : 0.0;
-  static const nextUpReservedExtent = 64.0;
-  static double nextUpPanelExtentOf(WidgetLayout l) =>
-      nextUpPanelOccupied ? nextUpReservedExtent : 0.0;
-  static double innerPlayerHeightOf(WidgetLayout l) =>
-      corePlayerHeightOf(l) +
-      spectrumPanelExtentOf(l) +
-      lyricsPanelExtentOf(l) +
-      nextUpPanelExtentOf(l);
+      _spectrumPanelExtentOf(l);
+  static double lyricsPanelExtentOf(WidgetLayout l) => _lyricsPanelExtentOf(l);
+  static const nextUpReservedExtent = _nextUpReservedExtent;
+  static double nextUpPanelExtentOf(WidgetLayout l) => _nextUpPanelExtentOf(l);
+  static double innerPlayerHeightOf(WidgetLayout l) => _innerPlayerHeightOf(l);
   static double unscaledBaseWindowWidthOf(WidgetLayout l) =>
-      innerPlayerWidthOf(l) + cardMargin * 2;
+      _unscaledBaseWindowWidthOf(l);
   static double unscaledBaseWindowHeightOf(WidgetLayout l) =>
-      innerPlayerHeightOf(l) + cardMargin * 2;
-  static double baseWindowWidthOf(WidgetLayout l) =>
-      unscaledBaseWindowWidthOf(l);
-  static double baseWindowHeightOf(WidgetLayout l) =>
-      unscaledBaseWindowHeightOf(l);
-  static const double innerSettingsPanelHeight = 460.0;
-  static const double innerSettingsSideWidth = 360.0;
+      _unscaledBaseWindowHeightOf(l);
+  static double baseWindowWidthOf(WidgetLayout l) => _baseWindowWidthOf(l);
+  static double baseWindowHeightOf(WidgetLayout l) => _baseWindowHeightOf(l);
+  static const double innerSettingsPanelHeight = _innerSettingsPanelHeight;
+  static const double innerSettingsSideWidth = _innerSettingsSideWidth;
   static double expandedWindowWidthOf(WidgetLayout l) =>
-      unscaledExpandedWindowWidthOf(l);
+      _expandedWindowWidthOf(l);
   static double expandedWindowHeightOf(WidgetLayout l) =>
-      unscaledExpandedWindowHeightOf(l);
+      _expandedWindowHeightOf(l);
   static double unscaledExpandedWindowWidthOf(WidgetLayout l) =>
-      l == WidgetLayout.vertical
-      ? innerPlayerWidthOf(l) + innerSettingsSideWidth + cardMargin * 2
-      : unscaledBaseWindowWidthOf(l);
+      _unscaledExpandedWindowWidthOf(l);
   static double unscaledExpandedWindowHeightOf(WidgetLayout l) =>
-      l == WidgetLayout.vertical
-      ? unscaledBaseWindowHeightOf(l)
-      : innerPlayerHeightOf(l) + innerSettingsPanelHeight + cardMargin * 2;
-  static double windowBaseWidthOf(WidgetLayout l) =>
-      baseWindowWidthOf(l) * componentScale;
-  static double windowBaseHeightOf(WidgetLayout l) =>
-      baseWindowHeightOf(l) * componentScale;
+      _unscaledExpandedWindowHeightOf(l);
+  static double windowBaseWidthOf(WidgetLayout l) => _windowBaseWidthOf(l);
+  static double windowBaseHeightOf(WidgetLayout l) => _windowBaseHeightOf(l);
   static double windowExpandedWidthOf(WidgetLayout l) =>
-      expandedWindowWidthOf(l) * componentScale;
+      _windowExpandedWidthOf(l);
   static double windowExpandedHeightOf(WidgetLayout l) =>
-      expandedWindowHeightOf(l) * componentScale;
+      _windowExpandedHeightOf(l);
   static double get playerWidth => windowBaseWidthOf(widgetLayout);
   static double get baseWindowWidth => windowBaseWidthOf(widgetLayout);
   static double get baseWindowHeight => windowBaseHeightOf(widgetLayout);
@@ -972,8 +890,8 @@ class AppState {
   static double get expandedWindowHeight =>
       windowExpandedHeightOf(widgetLayout);
   static double get settingsWindowWidth => expandedWindowWidthOf(widgetLayout);
-  static const double settingsPanelHeight = innerSettingsPanelHeight;
-  static const double settingsSideWidth = innerSettingsSideWidth;
+  static const double settingsPanelHeight = _settingsPanelHeight;
+  static const double settingsSideWidth = _settingsSideWidth;
 
   
   
@@ -981,43 +899,21 @@ class AppState {
   static double playerAreaHeightOf(WidgetLayout l) => innerPlayerHeightOf(l);
   static double settingsWindowWidthOf(WidgetLayout l) =>
       expandedWindowWidthOf(l);
-  
-  
-  static const double canvasWidth = 700.0;
-  static const double canvasHeight = 800.0;
+  static const double canvasWidth = _canvasWidth;
+  static const double canvasHeight = _canvasHeight;
   static double get menuWindowWidth =>
       baseWindowWidth + _menuExtraSpace * componentScale;
   static double get menuExtraSpace => _menuExtraSpace * componentScale;
   static double get unscaledMenuExtraSpace => _menuExtraSpace;
-  static double glowHeaderHeightOf(WidgetLayout l) =>
-      l == WidgetLayout.vertical ? 360.0 : corePlayerHeightOf(l);
+  static double glowHeaderHeightOf(WidgetLayout l) => _glowHeaderHeightOf(l);
   static double get glowHeaderHeight => glowHeaderHeightOf(widgetLayout);
-  static Offset revealCenterOf(WidgetLayout l) => l == WidgetLayout.vertical
-      ? const Offset(170, 170)
-      : const Offset(80, 80);
+  static Offset revealCenterOf(WidgetLayout l) => _revealCenterOf(l);
   static Offset get revealCenter => revealCenterOf(widgetLayout);
   static const Duration layoutSwitchDuration = Duration(milliseconds: 420);
   static const Curve layoutSwitchCurve = Curves.easeInOutCubicEmphasized;
 
-  static BorderRadius getShapeRadius(MD3Shape shape, double height) {
-    switch (shape) {
-      case MD3Shape.circle:
-        return BorderRadius.circular(height / 2);
-      case MD3Shape.stadium:
-        return BorderRadius.circular(999);
-      case MD3Shape.roundedExtraSmall:
-        return BorderRadius.circular(4);
-      case MD3Shape.roundedSmall:
-        return BorderRadius.circular(8);
-      case MD3Shape.roundedMedium:
-        return BorderRadius.circular(12);
-      case MD3Shape.roundedLarge:
-        return BorderRadius.circular(20);
-      case MD3Shape.roundedExtraLarge:
-        return BorderRadius.circular(28);
-    }
-  }
-
+  static BorderRadius getShapeRadius(MD3Shape shape, double height) =>
+      _shapeRadius(shape, height);
   static bool _exitInProgress = false;
 
   static Future<void> stopFetcherProcess() async {

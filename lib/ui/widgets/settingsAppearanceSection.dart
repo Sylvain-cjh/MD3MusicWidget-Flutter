@@ -6,33 +6,60 @@ extension _SettingsAppearanceSection on _SettingsPanelState {
     title: SettingsLabels.themeGroup,
     icon: Icons.palette_rounded,
     children: [
-      _buildDropdownRow<DynamicSchemeVariant>(
-        SettingsLabels.colorTheme,
-        SettingsDescriptions.colorTheme,
-        AppState.themeVariant,
-        (val) {
-          _updateState(() => AppState.themeVariant = val);
-          widget.onThemeChanged();
-        },
+      _buildSegmentedRow(
+        SettingsLabels.uiStyle,
+        SettingsDescriptions.uiStyle,
         const [
-          DropdownMenuEntry(
-            value: DynamicSchemeVariant.tonalSpot,
-            label: SettingsLabels.themeSoft,
+          ButtonSegment(
+            value: AppUiStyle.material,
+            label: Text(SettingsLabels.uiStyleMaterial),
           ),
-          DropdownMenuEntry(
-            value: DynamicSchemeVariant.vibrant,
-            label: SettingsLabels.themeVibrant,
-          ),
-          DropdownMenuEntry(
-            value: DynamicSchemeVariant.fidelity,
-            label: SettingsLabels.themeFidelity,
-          ),
-          DropdownMenuEntry(
-            value: DynamicSchemeVariant.expressive,
-            label: SettingsLabels.themeExpressive,
+          ButtonSegment(
+            value: AppUiStyle.nothing,
+            label: Text(SettingsLabels.uiStyleNothing),
           ),
         ],
+        AppState.uiStyle,
+        (value) {
+          final apply = widget.onUiStyleChanged;
+          if (apply != null) {
+            apply(value);
+          } else {
+            _updateState(() => AppState.uiStyle = value);
+            widget.onThemeChanged();
+          }
+        },
       ),
+      if (!AppState.isNothingStyle) ...[
+        _buildDivider(),
+        _buildDropdownRow<DynamicSchemeVariant>(
+          SettingsLabels.colorTheme,
+          SettingsDescriptions.colorTheme,
+          AppState.themeVariant,
+          (val) {
+            _updateState(() => AppState.themeVariant = val);
+            widget.onThemeChanged();
+          },
+          const [
+            DropdownMenuEntry(
+              value: DynamicSchemeVariant.tonalSpot,
+              label: SettingsLabels.themeSoft,
+            ),
+            DropdownMenuEntry(
+              value: DynamicSchemeVariant.vibrant,
+              label: SettingsLabels.themeVibrant,
+            ),
+            DropdownMenuEntry(
+              value: DynamicSchemeVariant.fidelity,
+              label: SettingsLabels.themeFidelity,
+            ),
+            DropdownMenuEntry(
+              value: DynamicSchemeVariant.expressive,
+              label: SettingsLabels.themeExpressive,
+            ),
+          ],
+        ),
+      ],
       _buildDivider(),
       _buildSwitchRow(
         SettingsLabels.darkMode,
@@ -47,55 +74,131 @@ extension _SettingsAppearanceSection on _SettingsPanelState {
           widget.onThemeChanged();
         },
       ),
-      _buildDivider(),
-      _buildSwitchRow(
-        SettingsLabels.navigationGlass,
-        SettingsDescriptions.navigationGlass,
-        AppState.enableNavigationGlass,
-        (value) {
-          _updateState(() => AppState.enableNavigationGlass = value);
-          widget.onVisualChanged();
-        },
-      ),
-      _buildDivider(),
-      _buildDropdownRow<MD3Shape>(
-        SettingsLabels.settingsNavigationShape,
-        SettingsDescriptions.settingsNavigationShape,
-        AppState.settingsNavigationShape,
-        (value) {
-          _updateState(() => AppState.settingsNavigationShape = value);
-          widget.onVisualChanged();
-        },
-        const [
-          DropdownMenuEntry(
-            value: MD3Shape.stadium,
-            label: SettingsLabels.shapeStadium,
-          ),
-          DropdownMenuEntry(
-            value: MD3Shape.roundedExtraSmall,
-            label: SettingsLabels.shapeExtraSmall,
-          ),
-          DropdownMenuEntry(
-            value: MD3Shape.roundedSmall,
-            label: SettingsLabels.shapeSmall,
-          ),
-          DropdownMenuEntry(
-            value: MD3Shape.roundedMedium,
-            label: SettingsLabels.shapeMedium,
-          ),
-          DropdownMenuEntry(
-            value: MD3Shape.roundedLarge,
-            label: SettingsLabels.shapeLarge,
-          ),
-          DropdownMenuEntry(
-            value: MD3Shape.roundedExtraLarge,
-            label: SettingsLabels.shapeExtraLarge,
-          ),
-        ],
-      ),
+      if (AppState.isNothingStyle) ...[
+        _buildDivider(),
+        _buildSwitchRow(
+          SettingsLabels.nothingCoverSpin,
+          SettingsDescriptions.nothingCoverSpin,
+          AppState.nothingCoverSpin,
+          (val) {
+            _updateState(() => AppState.nothingCoverSpin = val);
+            widget.onVisualChanged();
+          },
+        ),
+        _buildDivider(),
+        _buildDropdownRow<NothingProgressStyle>(
+          SettingsLabels.nothingProgressStyle,
+          SettingsDescriptions.nothingProgressStyle,
+          AppState.nothingProgressStyle,
+          (value) {
+            _updateState(() => AppState.nothingProgressStyle = value);
+            widget.onVisualChanged();
+          },
+          const [
+            DropdownMenuEntry(
+              value: NothingProgressStyle.segmented,
+              label: SettingsLabels.nothingProgressSegmented,
+            ),
+            DropdownMenuEntry(
+              value: NothingProgressStyle.line,
+              label: SettingsLabels.nothingProgressLine,
+            ),
+            DropdownMenuEntry(
+              value: NothingProgressStyle.dots,
+              label: SettingsLabels.nothingProgressDots,
+            ),
+            DropdownMenuEntry(
+              value: NothingProgressStyle.blocks,
+              label: SettingsLabels.nothingProgressBlocks,
+            ),
+            DropdownMenuEntry(
+              value: NothingProgressStyle.ruler,
+              label: SettingsLabels.nothingProgressRuler,
+            ),
+            DropdownMenuEntry(
+              value: NothingProgressStyle.notch,
+              label: SettingsLabels.nothingProgressNotch,
+            ),
+            DropdownMenuEntry(
+              value: NothingProgressStyle.dashes,
+              label: SettingsLabels.nothingProgressDashes,
+            ),
+            DropdownMenuEntry(
+              value: NothingProgressStyle.steps,
+              label: SettingsLabels.nothingProgressSteps,
+            ),
+          ],
+        ),
+      ],
+      if (!AppState.isNothingStyle) ...[
+        _buildDivider(),
+        _buildSegmentedRow(
+          SettingsLabels.navigationGlass,
+          SettingsDescriptions.navigationGlass,
+          const [
+            ButtonSegment(
+              value: NavigationGlassTier.off,
+              label: Text(SettingsLabels.navigationGlassOff),
+            ),
+            ButtonSegment(
+              value: NavigationGlassTier.standard,
+              label: Text(SettingsLabels.navigationGlassStandard),
+            ),
+            ButtonSegment(
+              value: NavigationGlassTier.lens,
+              label: Text(SettingsLabels.navigationGlassLens),
+            ),
+          ],
+          AppState.navigationGlassTier,
+          (value) {
+            _updateState(() => AppState.navigationGlassTier = value);
+            widget.onVisualChanged();
+          },
+        ),
+      ],
+      if (!AppState.isNothingStyle) ...[
+        _buildDivider(),
+        _buildDropdownRow<MD3Shape>(
+          SettingsLabels.settingsNavigationShape,
+          SettingsDescriptions.settingsNavigationShape,
+          AppState.settingsNavigationShape,
+          (value) {
+            _updateState(() => AppState.settingsNavigationShape = value);
+            widget.onVisualChanged();
+          },
+          const [
+            DropdownMenuEntry(
+              value: MD3Shape.stadium,
+              label: SettingsLabels.shapeStadium,
+            ),
+            DropdownMenuEntry(
+              value: MD3Shape.roundedExtraSmall,
+              label: SettingsLabels.shapeExtraSmall,
+            ),
+            DropdownMenuEntry(
+              value: MD3Shape.roundedSmall,
+              label: SettingsLabels.shapeSmall,
+            ),
+            DropdownMenuEntry(
+              value: MD3Shape.roundedMedium,
+              label: SettingsLabels.shapeMedium,
+            ),
+            DropdownMenuEntry(
+              value: MD3Shape.roundedLarge,
+              label: SettingsLabels.shapeLarge,
+            ),
+            DropdownMenuEntry(
+              value: MD3Shape.roundedExtraLarge,
+              label: SettingsLabels.shapeExtraLarge,
+            ),
+          ],
+        ),
+      ],
       _buildOptionalSetting(
         visible:
-            AppState.themeBrightness == Brightness.dark && !AppState.enableGlow,
+            AppState.themeBrightness == Brightness.dark &&
+            !AppState.enableGlow &&
+            !AppState.isNothingStyle,
         child: Column(
           children: [
             _buildDivider(),
@@ -118,17 +221,18 @@ extension _SettingsAppearanceSection on _SettingsPanelState {
     title: SettingsLabels.backgroundGroup,
     icon: Icons.animation_rounded,
     children: [
-      _buildSwitchRow(
-        SettingsLabels.glow,
-        SettingsDescriptions.glow,
-        AppState.enableGlow,
-        (val) {
-          _updateState(() => AppState.enableGlow = val);
-          widget.onBackgroundChanged();
-        },
-      ),
+      if (!AppState.isNothingStyle)
+        _buildSwitchRow(
+          SettingsLabels.glow,
+          SettingsDescriptions.glow,
+          AppState.enableGlow,
+          (val) {
+            _updateState(() => AppState.enableGlow = val);
+            widget.onBackgroundChanged();
+          },
+        ),
       _buildOptionalSetting(
-        visible: AppState.enableGlow,
+        visible: AppState.enableGlow && !AppState.isNothingStyle,
         child: Column(
           children: [
             _buildDivider(),
@@ -175,17 +279,19 @@ extension _SettingsAppearanceSection on _SettingsPanelState {
           ],
         ),
       ),
-      _buildDivider(),
-      _buildSwitchRow(
-        SettingsLabels.coverParallax,
-        SettingsDescriptions.coverParallax,
-        AppState.enable3DCover,
-        (val) {
-          _updateState(() => AppState.enable3DCover = val);
-          widget.onVisualChanged();
-        },
-      ),
-      if (AppState.enable3DCover) ...[
+      if (!AppState.isNothingStyle) ...[
+        _buildDivider(),
+        _buildSwitchRow(
+          SettingsLabels.coverParallax,
+          SettingsDescriptions.coverParallax,
+          AppState.enable3DCover,
+          (val) {
+            _updateState(() => AppState.enable3DCover = val);
+            widget.onVisualChanged();
+          },
+        ),
+      ],
+      if (AppState.enable3DCover && !AppState.isNothingStyle) ...[
         _buildDivider(),
         _buildSwitchRow(
           SettingsLabels.coverLayers,
@@ -210,8 +316,8 @@ extension _SettingsAppearanceSection on _SettingsPanelState {
           ),
         ],
       ],
-      if (_hasTimeline) _buildDivider(),
-      if (_hasTimeline)
+      if (_hasTimeline && !AppState.isNothingStyle) _buildDivider(),
+      if (_hasTimeline && !AppState.isNothingStyle)
         _buildSwitchRow(
           SettingsLabels.progressAutoContrast,
           SettingsDescriptions.progressAutoContrast,

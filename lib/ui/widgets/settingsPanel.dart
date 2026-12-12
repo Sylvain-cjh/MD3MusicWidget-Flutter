@@ -1,9 +1,12 @@
 import 'dart:async';
-import 'dart:io' show Platform;
+import 'dart:io' show File, FileMode, Platform;
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../core/appState.dart';
+import '../../core/snapshotProbe.dart';
+import '../../core/appUiStyle.dart';
 import '../../core/mediaProvider.dart';
 import '../../core/musicSourceService.dart';
 import '../../core/systemPerformanceProvider.dart';
@@ -36,6 +39,22 @@ part 'settingsActions.dart';
 part 'settingsChoiceEntries.dart';
 part 'settingsMediaOptions.dart';
 part 'settingsRows.dart';
+part 'settingsNothingShell.dart';
+part 'settingsNothingControls.dart';
+
+
+final String? _panelDebugPath = Platform.environment['NOTHING_DOT_DEBUG'];
+
+void _panelDebug(String message) {
+  final path = _panelDebugPath;
+  if (path == null) return;
+  try {
+    File(path).writeAsStringSync(
+      '${DateTime.now().toIso8601String()} $message${Platform.lineTerminator}',
+      mode: FileMode.append,
+    );
+  } catch (_) {}
+}
 
 enum _SettingsSection {
   window,
@@ -68,6 +87,10 @@ extension on _SettingsSection {
 
 class SettingsPanel extends StatefulWidget {
   final VoidCallback onThemeChanged;
+
+  
+  
+  final ValueChanged<AppUiStyle>? onUiStyleChanged;
   final VoidCallback onVisualChanged;
   final VoidCallback onBackgroundChanged;
   final VoidCallback onLayoutChanged;
@@ -77,9 +100,18 @@ class SettingsPanel extends StatefulWidget {
   final GlobalKey? glassBackdropKey;
   final bool glassCaptureReady;
 
+  
+  
+  final bool nothingNavOnRight;
+
+  
+  
+  final bool nothingWideLayout;
+
   const SettingsPanel({
     super.key,
     required this.onThemeChanged,
+    this.onUiStyleChanged,
     required this.onVisualChanged,
     required this.onBackgroundChanged,
     required this.onLayoutChanged,
@@ -88,6 +120,8 @@ class SettingsPanel extends StatefulWidget {
     this.resolveQqPlaylistLink,
     this.glassBackdropKey,
     this.glassCaptureReady = false,
+    this.nothingNavOnRight = false,
+    this.nothingWideLayout = false,
   });
 
   @override
@@ -98,7 +132,11 @@ class _SettingsPanelState extends State<SettingsPanel>
     with SingleTickerProviderStateMixin {
   late bool _hasTimeline;
   bool _hasWordTiming = false;
-  _SettingsSection _selectedSection = _SettingsSection.window;
+  
+  
+  _SettingsSection _selectedSection = AppState.isNothingStyle
+      ? _SettingsSection.appearance
+      : _SettingsSection.window;
   int _sectionEntryDirection = 1;
   double _sectionEntryTravel = 18;
   late final AnimationController _sectionEntryController;
@@ -117,6 +155,7 @@ class _SettingsPanelState extends State<SettingsPanel>
   bool _performanceProcessesLoading = false;
   bool _cacheDirectoryChanging = false;
   String? _cacheDirectoryError;
+  int _nothingGroupSlot = 0;
 
   @override
   void initState() {
@@ -153,9 +192,14 @@ class _SettingsPanelState extends State<SettingsPanel>
   void _selectSection(_SettingsSection section) {
     if (_selectedSection == section) return;
     setState(() {
-      final delta = section.index - _selectedSection.index;
-      _sectionEntryDirection = delta.isNegative ? -1 : 1;
-      _sectionEntryTravel = (12.0 + delta.abs() * 6).clamp(18.0, 36.0);
+      if (AppState.isNothingStyle) {
+        _sectionEntryDirection = 1;
+        _sectionEntryTravel = 32;
+      } else {
+        final delta = section.index - _selectedSection.index;
+        _sectionEntryDirection = delta.isNegative ? -1 : 1;
+        _sectionEntryTravel = (12.0 + delta.abs() * 6).clamp(18.0, 36.0);
+      }
       _selectedSection = section;
     });
     if (MediaQuery.disableAnimationsOf(context)) {
@@ -184,7 +228,7 @@ class _SettingsPanelState extends State<SettingsPanel>
         ],
         selectedIndex: _selectedSection.index,
         shape: AppState.settingsNavigationShape,
-        glassBackdropKey: AppState.enableNavigationGlass
+        glassBackdropKey: AppState.navigationGlassActive
             ? widget.glassBackdropKey
             : null,
         glassCaptureReady: widget.glassCaptureReady,
@@ -196,6 +240,29 @@ class _SettingsPanelState extends State<SettingsPanel>
   Widget _buildStaggeredEntry(Widget child) {
     final slot = _entrySlot++;
     if (MediaQuery.disableAnimationsOf(context)) return child;
+    if (AppState.isNothingStyle) {
+      
+      
+      
+      final start = 0.5 * slot / (slot + 4);
+      final move = Interval(start, 1, curve: NothingMotion.curve);
+      final travel = math.max(18.0, 36.0 - slot * 2.5);
+      return AnimatedBuilder(
+        animation: _sectionEntryController,
+        child: child,
+        builder: (context, child) {
+          
+          
+          if (_sectionEntryController.isCompleted) return child!;
+          final remaining = 1 - move.transform(_sectionEntryController.value);
+          return Transform.translate(
+            key: ValueKey('settings_entry_motion_$slot'),
+            offset: Offset(travel * remaining, 0),
+            child: child,
+          );
+        },
+      );
+    }
     final start = (slot * 0.10).clamp(0.0, 0.50);
     final travel = Interval(
       start,
@@ -233,8 +300,55 @@ class _SettingsPanelState extends State<SettingsPanel>
   @override
   Widget build(BuildContext context) {
     _entrySlot = 0;
+    _nothingGroupSlot = 0;
+    
+    
+    
+    final nothing = AppState.isNothingStyle;
+    _sectionEntryController.duration = nothing
+        ? NothingMotion.scale(
+            NothingMotion.section,
+            reduceMotion: MediaQuery.disableAnimationsOf(context),
+          )
+        : MediaMotionTokens.settingsSection;
+    
+    
+    return RepaintBoundary(
+      key: SnapshotProbe.settingsKey,
+      child: AnimatedSwitcher(
+        
+        
+        duration: nothing
+            ? NothingMotion.surface
+            : MediaMotionTokens.settingsDisclosure,
+        reverseDuration: nothing
+            ? NothingMotion.surface
+            : MediaMotionTokens.settingsDismissal,
+        switchInCurve: nothing
+            ? NothingMotion.curve
+            : MediaMotionTokens.surfaceOpacityCurve,
+        switchOutCurve: nothing ? NothingMotion.exit : Curves.easeInCubic,
+        layoutBuilder: (current, previous) => Stack(
+          alignment: Alignment.topLeft,
+          children: [...previous, ?current],
+        ),
+        child: nothing
+            ? KeyedSubtree(
+                key: const ValueKey('settings_nothing'),
+                child: _buildNothingSettingsShell(),
+              )
+            : KeyedSubtree(
+                key: const ValueKey('settings_material'),
+                child: _buildMaterialSettings(context),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildMaterialSettings(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final bool headingsOverArtwork = AppState.enableGlow;
+    final bool headingsOverArtwork =
+        AppState.enableGlow && !AppState.isNothingStyle;
     final Color headingColor = headingsOverArtwork
         ? Colors.white
         : AppState.currentScheme.onSurface;
@@ -300,7 +414,7 @@ class _SettingsPanelState extends State<SettingsPanel>
               key: const ValueKey('settings_scroll_surface'),
               child: SettingsGlassBackdrop(
                 sourceKey:
-                    AppState.enableNavigationGlass &&
+                    AppState.navigationGlassActive &&
                         _selectedSection != _SettingsSection.about
                     ? widget.glassBackdropKey
                     : null,
@@ -314,49 +428,13 @@ class _SettingsPanelState extends State<SettingsPanel>
                     ).copyWith(scrollbars: false),
                     child: ListView(
                       physics: const BouncingScrollPhysics(),
-                      
-                      
-                      
                       padding: const EdgeInsets.fromLTRB(
                         SmoothSurfaceCorners.settingsGroupInset,
                         12,
                         SmoothSurfaceCorners.settingsGroupInset,
                         40,
                       ),
-                      children: [
-                        if (_selectedSection == _SettingsSection.window)
-                          _buildWindowGroupSettings(),
-
-                        if (_selectedSection == _SettingsSection.appearance)
-                          _buildThemeGroupSettings(),
-
-                        if (_selectedSection == _SettingsSection.appearance)
-                          _buildBackgroundGroupSettings(),
-
-                        if (_selectedSection == _SettingsSection.appearance &&
-                            !AppState.isVertical)
-                          _buildRightCoverGroupSettings(),
-                        if (_selectedSection == _SettingsSection.appearance)
-                          _buildPerformanceGroupSettings(),
-
-                        if (_selectedSection == _SettingsSection.appearance)
-                          _buildStorageGroupSettings(),
-
-                        if (_selectedSection == _SettingsSection.playback)
-                          _buildPlaybackGroupSettings(),
-
-                        if (_selectedSection == _SettingsSection.playback)
-                          _buildNextUpGroupSettings(),
-
-                        if (_selectedSection == _SettingsSection.lyrics)
-                          _buildLyricsGroupSettings(),
-
-                        if (_selectedSection == _SettingsSection.typography)
-                          _buildTypographyGroupSettings(),
-
-                        if (_selectedSection == _SettingsSection.about)
-                          _buildStaggeredEntry(const SettingsAboutPage()),
-                      ],
+                      children: [..._buildSettingsSectionWidgets()],
                     ),
                   ),
                 ),
@@ -367,6 +445,33 @@ class _SettingsPanelState extends State<SettingsPanel>
       ),
     );
   }
+
+  List<Widget> _buildSettingsSectionWidgets() => [
+    if (_selectedSection == _SettingsSection.window)
+      _buildWindowGroupSettings(),
+    if (_selectedSection == _SettingsSection.appearance)
+      _buildThemeGroupSettings(),
+    if (_selectedSection == _SettingsSection.appearance)
+      _buildBackgroundGroupSettings(),
+    if (_selectedSection == _SettingsSection.appearance &&
+        !AppState.isVertical &&
+        !AppState.isNothingStyle)
+      _buildRightCoverGroupSettings(),
+    if (_selectedSection == _SettingsSection.appearance)
+      _buildPerformanceGroupSettings(),
+    if (_selectedSection == _SettingsSection.appearance)
+      _buildStorageGroupSettings(),
+    if (_selectedSection == _SettingsSection.playback)
+      _buildPlaybackGroupSettings(),
+    if (_selectedSection == _SettingsSection.playback)
+      _buildNextUpGroupSettings(),
+    if (_selectedSection == _SettingsSection.lyrics)
+      _buildLyricsGroupSettings(),
+    if (_selectedSection == _SettingsSection.typography)
+      _buildTypographyGroupSettings(),
+    if (_selectedSection == _SettingsSection.about)
+      _buildStaggeredEntry(const SettingsAboutPage()),
+  ];
 
   void _updateState(VoidCallback change) => setState(change);
 }

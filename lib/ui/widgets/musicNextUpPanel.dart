@@ -143,60 +143,51 @@ class _MusicNextUpPanelState extends State<MusicNextUpPanel>
                 ? const SizedBox.shrink(key: ValueKey('next_up_hidden'))
                 : SmoothRoundedClip.mediaStrip(
                     key: ValueKey('next_up_${next.id}'),
-                    side: BorderSide(
-                      width: RoundedRasterScale.hairline(context),
-                      color: scheme.outlineVariant.withValues(alpha: 0.28),
-                    ),
-                    child: BackdropFilter(
-                      filter: MediaStripGlass.frost,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: MediaStripGlass.tint(scheme),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.skip_next_rounded,
-                                size: 20,
-                                color: scheme.primary,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    PixelAlignedText(
-                                      child: Text(
-                                        label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .labelLarge
-                                            ?.copyWith(color: scheme.onSurface),
-                                      ),
+                    child: ColoredBox(
+                      color: MediaStripGlass.veil(scheme),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.skip_next_rounded,
+                              size: 20,
+                              color: scheme.primary,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  PixelAlignedText(
+                                    child: Text(
+                                      label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelLarge
+                                          ?.copyWith(color: scheme.onSurface),
                                     ),
-                                    PixelAlignedText(
-                                      child: Text(
-                                        detail,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .labelSmall
-                                            ?.copyWith(
-                                              color: scheme.onSurfaceVariant,
-                                            ),
-                                      ),
+                                  ),
+                                  PixelAlignedText(
+                                    child: Text(
+                                      detail,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall
+                                          ?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                          ),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),

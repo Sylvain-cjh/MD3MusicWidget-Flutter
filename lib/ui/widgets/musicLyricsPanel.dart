@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/appState.dart';
+import '../../core/appUiStyle.dart';
 import '../../core/lyricsCoordinator.dart';
 import '../animations/lyricsContentTransition.dart';
 import '../animations/lyricsSmokeMotion.dart';
@@ -10,6 +11,7 @@ import 'mediaGeometry.dart';
 import 'pixelAlignedText.dart';
 import 'smoothRoundedClip.dart';
 import 'providerBrandMark.dart';
+import 'appleLyricsStage.dart';
 import 'wordTimedLyricsText.dart';
 
 class MusicLyricsPanel extends StatefulWidget {
@@ -28,14 +30,43 @@ class _MusicLyricsPanelState extends State<MusicLyricsPanel> {
   late final AnimatedSwitcherTransitionBuilder _lineTransitionBuilder =
       _buildLineTransition;
 
-  Widget _buildLineTransition(Widget child, Animation<double> animation) =>
-      LyricsContentTransition(
-        style: AppState.lyricsTransitionStyle,
-        exitStyleResolver: () => AppState.effectiveLyricsExitTransitionStyle,
+  Widget _buildLineTransition(Widget child, Animation<double> animation) {
+    if (AppState.isNothingStyle) {
+      final style = AppState.lyricsTransitionStyle;
+      return AnimatedBuilder(
         animation: animation,
-        reduceMotion: MediaQuery.disableAnimationsOf(context),
+        builder: (context, child) {
+          final t = NothingMotion.curve.transform(animation.value);
+          if (style == LyricsTransitionStyle.none) return child!;
+          if (style == LyricsTransitionStyle.wipe) {
+            return ClipRect(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                widthFactor: t.clamp(0.001, 1),
+                child: child,
+              ),
+            );
+          }
+          final remaining = 1 - t;
+          final offset = switch (style) {
+            LyricsTransitionStyle.sideways ||
+            LyricsTransitionStyle.flip => Offset(remaining * 12, 0),
+            LyricsTransitionStyle.descend => Offset(0, -remaining * 8),
+            _ => Offset(0, remaining * 8),
+          };
+          return Transform.translate(offset: offset, child: child);
+        },
         child: child,
       );
+    }
+    return LyricsContentTransition(
+      style: AppState.lyricsTransitionStyle,
+      exitStyleResolver: () => AppState.effectiveLyricsExitTransitionStyle,
+      animation: animation,
+      reduceMotion: MediaQuery.disableAnimationsOf(context),
+      child: child,
+    );
+  }
 
   @override
   void initState() {
@@ -223,11 +254,182 @@ class _MusicLyricsPanelState extends State<MusicLyricsPanel> {
               _displayText(state),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: AppState.lyricsTextStyle(scheme.onSurfaceVariant),
+              style: AppState.isNothingStyle
+                  ? NothingTokens.mono(
+                      const TextStyle(),
+                      fontSize: NothingTokens.captionSize,
+                      color: scheme.onSurfaceVariant,
+                    )
+                  : AppState.lyricsTextStyle(scheme.onSurfaceVariant),
             ),
           ),
         ),
       ],
+    );
+  }
+
+  String _sourceMark(LyricsState state) {
+    final source = state.providerId.isNotEmpty
+        ? state.providerId
+        : AppState.lyricsProviderChoice.name;
+    return switch (source) {
+      'qqMusic' => 'QQ',
+      'neteaseCloud' => 'NETEASE',
+      'lrclib' => 'LRCLIB',
+      'localLrc' => 'LRC',
+      'amll' => 'AMLL',
+      _ => 'LYRIC',
+    };
+  }
+
+  Widget _nothingLine(
+    ColorScheme scheme,
+    LyricsState state,
+    String displayText,
+    String lineKey,
+    String? playback,
+    bool countdown,
+    bool reduceMotion,
+  ) {
+    final ink =
+        NothingTokens.mono(
+          const TextStyle(inherit: false),
+          fontSize: NothingTokens.bodySmSize,
+          color: scheme.onSurface,
+        ).copyWith(
+          fontFamily: NothingTokens.displayFont,
+          letterSpacing: 0,
+          fontWeight: FontWeight.w500,
+        );
+    final line = state.currentLine;
+    final body =
+        state.status == LyricsStatus.loading &&
+            AppState.currentPlatformTrack != null
+        ? Text(
+            displayText,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: NothingTokens.mono(
+              const TextStyle(inherit: false),
+              fontSize: NothingTokens.captionSize,
+              color: scheme.onSurfaceVariant,
+            ),
+          )
+        : line?.isWordTimed == true && AppState.wordLyricsEnabled
+        ? LiveLyricWordLine(
+            line: line!,
+            style: ink,
+            sung: scheme.onSurface,
+            unsung: scheme.outline,
+            nothing: true,
+          )
+        : Text(
+            displayText,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: ink,
+          );
+    return ColoredBox(
+      color: scheme.surface,
+      child: Row(
+        children: [
+          Expanded(
+            child: ClipRect(
+              child: AnimatedSwitcher(
+                duration: reduceMotion ? Duration.zero : NothingMotion.content,
+                switchInCurve: NothingMotion.curve,
+                switchOutCurve: NothingMotion.exit,
+                layoutBuilder: (currentChild, previousChildren) => Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [...previousChildren, ?currentChild],
+                ),
+                transitionBuilder: _lineTransitionBuilder,
+                child: Align(
+                  key: countdown
+                      ? ValueKey(
+                          '${state.providerId}:lyrics_cooldown_${state.issue.name}',
+                        )
+                      : ValueKey((playback, lineKey)),
+                  alignment: Alignment.centerLeft,
+                  child: body,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            _sourceMark(state),
+            style: NothingTokens.mono(
+              const TextStyle(inherit: false),
+              fontSize: 8,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          if (AppState.currentPlatformTrack != null &&
+              (state.status == LyricsStatus.failed ||
+                  state.issue == LyricsIssue.noMatch))
+            GestureDetector(
+              key: const ValueKey('lyrics_retry_button'),
+              onTap: _cooldownSeconds(state) > 0
+                  ? null
+                  : () => AppState.refreshLyrics(force: true),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Text(
+                  'RETRY',
+                  style: NothingTokens.mono(
+                    const TextStyle(inherit: false),
+                    fontSize: 8,
+                    color: _cooldownSeconds(state) > 0
+                        ? scheme.outline
+                        : scheme.onSurface,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  
+  
+  Widget _appleWaiting(ColorScheme scheme, String message) {
+    final style = AppState.isNothingStyle
+        ? NothingTokens.mono(
+            const TextStyle(inherit: false),
+            fontSize: NothingTokens.captionSize,
+            color: scheme.onSurfaceVariant,
+          )
+        : AppState.lyricsTextStyle(
+            scheme.onSurface.withValues(alpha: 0.55),
+          ).copyWith(fontWeight: FontWeight.w400, height: 1.2);
+    const rowH = 32.0;
+    const gap = 14.0;
+    return Align(
+      alignment: Alignment.center,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: rowH),
+          const SizedBox(height: gap),
+          SizedBox(
+            height: rowH,
+            child: Align(
+              alignment: Alignment.center,
+              child: Text(
+                message,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: style,
+              ),
+            ),
+          ),
+          const SizedBox(height: gap),
+          const SizedBox(height: rowH),
+        ],
+      ),
     );
   }
 
@@ -251,141 +453,157 @@ class _MusicLyricsPanelState extends State<MusicLyricsPanel> {
         state.issue == LyricsIssue.rateLimited || state.automaticRetryScheduled;
     var linePosition = AppState.lyricsPlaybackPositionMs;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    return SmoothRoundedClip.mediaStrip(
-      side: BorderSide(
-        width: RoundedRasterScale.hairline(context),
-        color: scheme.outlineVariant.withValues(alpha: 0.28),
-      ),
-      child: BackdropFilter(
-        filter: MediaStripGlass.frost,
-        child: DecoratedBox(
-          decoration: BoxDecoration(gradient: MediaStripGlass.tint(scheme)),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: MediaLayoutSpacing.stripHorizontalPadding,
-              vertical: 5,
-            ),
-            child: Row(
-              children: [
-                AnimatedSwitcher(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 180),
-                  child: KeyedSubtree(
-                    key: ValueKey(
-                      state.providerId.isNotEmpty
-                          ? state.providerId
-                          : AppState.lyricsProviderChoice.name,
-                    ),
-                    child: _sourceIcon(state, scheme),
-                  ),
+    final nothing = AppState.isNothingStyle;
+    if (AppState.lyricsPresentation == LyricsPresentation.apple) {
+      if (state.status == LyricsStatus.ready &&
+          state.document?.isTimed == true) {
+        return AppleLyricsStage(key: ValueKey(playback), nothing: nothing);
+      }
+      return _appleWaiting(scheme, displayText);
+    }
+    return nothing
+        ? _nothingLine(
+            scheme,
+            state,
+            displayText,
+            lineKey,
+            playback,
+            countdown,
+            reduceMotion,
+          )
+        : SmoothRoundedClip.mediaStrip(
+            child: ColoredBox(
+              color: AppState.isNothingStyle
+                  ? scheme.surface
+                  : MediaStripGlass.veil(scheme),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: MediaLayoutSpacing.stripHorizontalPadding,
+                  vertical: 5,
                 ),
-                const SizedBox(width: MediaLayoutSpacing.stripLeadingGap),
-                Expanded(
-                  
-                  
-                  child: ClipRect(
-                    child: AnimatedSwitcher(
-                      duration: LyricsContentTransition.durationFor(
-                        LyricsTransitionStyle.fade,
-                        reduceMotion: reduceMotion,
+                child: Row(
+                  children: [
+                    AnimatedSwitcher(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 180),
+                      child: KeyedSubtree(
+                        key: ValueKey(
+                          state.providerId.isNotEmpty
+                              ? state.providerId
+                              : AppState.lyricsProviderChoice.name,
+                        ),
+                        child: _sourceIcon(state, scheme),
                       ),
-                      reverseDuration:
-                          AppState.wordLyricsEnabled &&
-                              AppState.wordLyricsSmokeEnabled &&
-                              !reduceMotion
-                          ? LyricsSmokeMotion.tailFor(state.currentLine)
-                          : LyricsContentTransition.durationFor(
-                              LyricsTransitionStyle.fade,
-                              reduceMotion: reduceMotion,
-                            ),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeOutCubic.flipped,
-                      layoutBuilder: (currentChild, previousChildren) => Stack(
-                        alignment: Alignment.centerLeft,
-                        clipBehavior: Clip.none,
-                        children: [...previousChildren, ?currentChild],
-                      ),
-                      transitionBuilder: _lineTransitionBuilder,
-                      child: Align(
-                        key: countdown
-                            ? ValueKey(
-                                '${state.providerId}:lyrics_cooldown_${state.issue.name}',
-                              )
-                            : ValueKey((playback, lineKey)),
-                        alignment: Alignment.centerLeft,
-                        child:
-                            state.status == LyricsStatus.loading &&
-                                AppState.currentPlatformTrack != null
-                            ? _loadingContent(scheme, reduceMotion, state)
-                            : state.currentLine?.isWordTimed == true &&
-                                  AppState.wordLyricsEnabled
-                            ? PixelAlignedText(
-                                child: WordTimedLyricsText(
-                                  line: state.currentLine!,
-                                  style: AppState.lyricsTextStyle(
-                                    scheme.onSurface,
-                                  ),
-                                  highlight: scheme.onSurface,
-                                  inactiveOpacity:
-                                      AppState.lyricsInactiveOpacity,
-                                  effect: AppState.lyricsHighlightStyle,
-                                  smokeEnabled: AppState.wordLyricsSmokeEnabled,
-                                  active: !hiding && AppState.showLyrics,
-                                  positionMs: () {
-                                    if (AppState
-                                            .currentPlatformTrack
-                                            ?.contextIdentity ==
-                                        playback) {
-                                      linePosition =
-                                          AppState.lyricsPlaybackPositionMs;
-                                    }
-                                    return linePosition;
-                                  },
-                                  isPlaying: () =>
-                                      AppState.isPlaying &&
-                                      AppState.playbackPositionKnown &&
-                                      AppState
-                                              .currentPlatformTrack
-                                              ?.contextIdentity ==
-                                          playback,
-                                  playbackChanges: AppState.playbackRevision,
+                    ),
+                    const SizedBox(width: MediaLayoutSpacing.stripLeadingGap),
+                    Expanded(
+                      
+                      
+                      child: ClipRect(
+                        child: AnimatedSwitcher(
+                          duration: LyricsContentTransition.durationFor(
+                            LyricsTransitionStyle.fade,
+                            reduceMotion: reduceMotion,
+                          ),
+                          reverseDuration:
+                              AppState.wordLyricsEnabled &&
+                                  AppState.wordLyricsSmokeEnabled &&
+                                  !reduceMotion
+                              ? LyricsSmokeMotion.tailFor(state.currentLine)
+                              : LyricsContentTransition.durationFor(
+                                  LyricsTransitionStyle.fade,
+                                  reduceMotion: reduceMotion,
                                 ),
-                              )
-                            : PixelAlignedText(
-                                child: Text(
-                                  displayText,
-                                  maxLines: 2,
-                                  textHeightBehavior:
-                                      AppState.crispTextHeightBehavior,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppState.lyricsTextStyle(
-                                    scheme.onSurface,
-                                  ),
-                                ),
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeOutCubic.flipped,
+                          layoutBuilder: (currentChild, previousChildren) =>
+                              Stack(
+                                alignment: Alignment.centerLeft,
+                                clipBehavior: Clip.none,
+                                children: [...previousChildren, ?currentChild],
                               ),
+                          transitionBuilder: _lineTransitionBuilder,
+                          child: Align(
+                            key: countdown
+                                ? ValueKey(
+                                    '${state.providerId}:lyrics_cooldown_${state.issue.name}',
+                                  )
+                                : ValueKey((playback, lineKey)),
+                            alignment: Alignment.centerLeft,
+                            child:
+                                state.status == LyricsStatus.loading &&
+                                    AppState.currentPlatformTrack != null
+                                ? _loadingContent(scheme, reduceMotion, state)
+                                : state.currentLine?.isWordTimed == true &&
+                                      AppState.wordLyricsEnabled
+                                ? PixelAlignedText(
+                                    child: WordTimedLyricsText(
+                                      line: state.currentLine!,
+                                      style: AppState.lyricsTextStyle(
+                                        scheme.onSurface,
+                                      ),
+                                      highlight: scheme.onSurface,
+                                      inactiveOpacity:
+                                          AppState.lyricsInactiveOpacity,
+                                      effect: AppState.lyricsHighlightStyle,
+                                      smokeEnabled:
+                                          AppState.wordLyricsSmokeEnabled,
+                                      active: !hiding && AppState.showLyrics,
+                                      positionMs: () {
+                                        if (AppState
+                                                .currentPlatformTrack
+                                                ?.contextIdentity ==
+                                            playback) {
+                                          linePosition =
+                                              AppState.lyricsPlaybackPositionMs;
+                                        }
+                                        return linePosition;
+                                      },
+                                      isPlaying: () =>
+                                          AppState.isPlaying &&
+                                          AppState.playbackPositionKnown &&
+                                          AppState
+                                                  .currentPlatformTrack
+                                                  ?.contextIdentity ==
+                                              playback,
+                                      playbackChanges:
+                                          AppState.playbackRevision,
+                                    ),
+                                  )
+                                : PixelAlignedText(
+                                    child: Text(
+                                      displayText,
+                                      maxLines: 2,
+                                      textHeightBehavior:
+                                          AppState.crispTextHeightBehavior,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppState.lyricsTextStyle(
+                                        scheme.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                    if (AppState.currentPlatformTrack != null &&
+                        (state.status == LyricsStatus.failed ||
+                            state.issue == LyricsIssue.noMatch))
+                      IconButton(
+                        key: const ValueKey('lyrics_retry_button'),
+                        tooltip: _cooldownSeconds(state) > 0
+                            ? '等待歌词服务恢复'
+                            : '重新查询歌词',
+                        icon: const Icon(Icons.refresh_rounded, size: 19),
+                        onPressed: _cooldownSeconds(state) > 0
+                            ? null
+                            : () => AppState.refreshLyrics(force: true),
+                      ),
+                  ],
                 ),
-                if (AppState.currentPlatformTrack != null &&
-                    (state.status == LyricsStatus.failed ||
-                        state.issue == LyricsIssue.noMatch))
-                  IconButton(
-                    key: const ValueKey('lyrics_retry_button'),
-                    tooltip: _cooldownSeconds(state) > 0
-                        ? '等待歌词服务恢复'
-                        : '重新查询歌词',
-                    icon: const Icon(Icons.refresh_rounded, size: 19),
-                    onPressed: _cooldownSeconds(state) > 0
-                        ? null
-                        : () => AppState.refreshLyrics(force: true),
-                  ),
-              ],
+              ),
             ),
-          ),
-        ),
-      ),
-    );
+          );
   }
 }

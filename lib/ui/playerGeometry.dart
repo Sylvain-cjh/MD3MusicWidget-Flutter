@@ -126,7 +126,8 @@ extension _PlayerGeometry on _PlayerViewState {
         child: child,
         builder: (context, child) {
           final inset = AppState.showLyrics
-              ? 64 * _lyricsVisualMotion.animation.value
+              ? LyricsVisualMotion.reservedExtent *
+                    _lyricsVisualMotion.animation.value
               : 0.0;
           final canvasHeight = _layoutPlayerCanvasHeight ?? fullHeight;
           return Align(

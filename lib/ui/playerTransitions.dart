@@ -4,6 +4,18 @@ part of 'playerView.dart';
 extension _PlayerTransitions on _PlayerViewState {
   Future<void> _morphOrientation(int serial) async {
     try {
+      
+      
+      final bool nothing = AppState.isNothingStyle;
+      _layoutMotion.configure(
+        duration: nothing
+            ? const Duration(milliseconds: 420)
+            : MediaMotionTokens.orientation,
+        curve: nothing
+            ? NothingMotion.curve
+            : MediaMotionTokens.orientationCurve,
+        uniform: nothing,
+      );
       final bounds = await _readWindowBounds();
       if (!mounted || !_isCurrentWindowTransition(serial)) return;
       final targetLayout = AppState.widgetLayout;
@@ -13,7 +25,9 @@ extension _PlayerTransitions on _PlayerViewState {
       final playerRender = _playerAnchorKey.currentContext?.findRenderObject();
       final viewportOrigin = ClientViewportProjection.originOf(context);
       final inset = AppState.showLyrics
-          ? 64 * _lyricsVisualMotion.animation.value * _frameScale
+          ? LyricsVisualMotion.reservedExtent *
+                _lyricsVisualMotion.animation.value *
+                _frameScale
           : 0.0;
       final frameOffset = frameRender is RenderBox && frameRender.hasSize
           ? frameRender.localToGlobal(Offset.zero) - viewportOrigin
@@ -55,6 +69,10 @@ extension _PlayerTransitions on _PlayerViewState {
         snapshot?.dispose();
         return;
       }
+      
+      
+      
+      if (nothing) await _setNothingWindowPlate();
       final oldImage = _layoutPreviousBackdrop;
       _updateState(() {
         _layoutPreviousBackdrop = snapshot;
@@ -108,6 +126,9 @@ extension _PlayerTransitions on _PlayerViewState {
       }
       if (!_isCurrentWindowTransition(serial)) return;
       await WidgetsBinding.instance.endOfFrame;
+      if (nothing && !_isMenuOpen) {
+        await _setNothingWindowPlate();
+      }
       _finishLayoutWhenViewportReady();
     } catch (error) {
       if (!_isCurrentWindowTransition(serial)) return;
@@ -132,6 +153,12 @@ extension _PlayerTransitions on _PlayerViewState {
     if (AppState.widgetLayout != _displayLayout || _layoutMotion.active) {
       await _morphOrientation(serial);
       return;
+    }
+    
+    
+    
+    if (AppState.isNothingStyle && _settingsTransitionActive) {
+      await _setNothingWindowPlate();
     }
     final bounds = await _readWindowBounds();
     if (!_isCurrentWindowTransition(serial)) return;
@@ -189,6 +216,32 @@ extension _PlayerTransitions on _PlayerViewState {
         extra: _leftPadding,
       );
     }
+    if (!mounted) return;
+    final reducedDisclosure = MediaQuery.disableAnimationsOf(context);
+    final bool disclosureChanged = _settingsVisualOpen != targetSettingsOpen;
+    
+    
+    
+    
+    final bool layoutBeforeReserve =
+        AppState.isNothingStyle &&
+        targetSettingsOpen &&
+        targetLayout == WidgetLayout.vertical &&
+        targetSettingsSide == 'left';
+    Completer<void>? settled;
+    if (disclosureChanged) {
+      settled = Completer<void>();
+      _settingsSettled = settled;
+      _settingsSettledTarget = targetSettingsOpen;
+      if (layoutBeforeReserve) {
+        
+        
+        _updateState(() => _settingsVisualOpen = targetSettingsOpen);
+        await WidgetsBinding.instance.endOfFrame;
+        if (!_isCurrentWindowTransition(serial)) return;
+        if (!mounted) return;
+      }
+    }
     if (!_rectNearlyEquals(bounds, stage)) {
       await _writeWindowBounds(stage, serial: serial);
       
@@ -196,13 +249,10 @@ extension _PlayerTransitions on _PlayerViewState {
       await WidgetsBinding.instance.endOfFrame;
     }
     if (!_isCurrentWindowTransition(serial)) return;
-    if (!mounted) return;
-    final reducedDisclosure = MediaQuery.disableAnimationsOf(context);
-    if (_settingsVisualOpen != targetSettingsOpen) {
-      final settled = Completer<void>();
-      _settingsSettled = settled;
-      _settingsSettledTarget = targetSettingsOpen;
-      _updateState(() => _settingsVisualOpen = targetSettingsOpen);
+    if (settled != null) {
+      if (!layoutBeforeReserve) {
+        _updateState(() => _settingsVisualOpen = targetSettingsOpen);
+      }
       await settled.future;
       if (!_isCurrentWindowTransition(serial)) return;
       
@@ -219,7 +269,9 @@ extension _PlayerTransitions on _PlayerViewState {
     if (!_isCurrentWindowTransition(serial)) return;
 
     final b2 = await _readWindowBounds();
-    if (!_isCurrentWindowTransition(serial)) return;
+    if (!_isCurrentWindowTransition(serial)) {
+      return;
+    }
     final double currentAbsCardLeft = b2.left + _leftPadding;
     _leftPadding = targetLeftPadding;
 
@@ -232,6 +284,13 @@ extension _PlayerTransitions on _PlayerViewState {
     );
     if (!_rectNearlyEquals(b2, finalBounds)) {
       await _writeWindowBounds(finalBounds, serial: serial);
+    }
+    if (_isCurrentWindowTransition(serial) &&
+        AppState.isNothingStyle &&
+        _settingsTransitionActive &&
+        !_isMenuOpen) {
+      await WidgetsBinding.instance.endOfFrame;
+      await _setNothingWindowPlate();
     }
   }
 
@@ -253,6 +312,8 @@ extension _PlayerTransitions on _PlayerViewState {
         }
         if (!_isCurrentWindowTransition(serial)) return;
         _isMenuOpen = false;
+        await _releaseMenuReservation(serial);
+        if (!_isCurrentWindowTransition(serial)) return;
       }
       _updateState(() {
         _settingsCanvasSize = Size(
@@ -268,6 +329,9 @@ extension _PlayerTransitions on _PlayerViewState {
       await _animateToTargetLayout(serial);
     } finally {
       if (_isCurrentWindowTransition(serial)) {
+        if (!_isMenuOpen) {
+          await _setNothingWindowPlate();
+        }
         _completeSettingsWait();
         _updateState(() {
           _settingsCanvasSize = null;
@@ -311,6 +375,9 @@ extension _PlayerTransitions on _PlayerViewState {
       }
     } finally {
       if (_isCurrentWindowTransition(serial)) {
+        if (!_isMenuOpen) {
+          await _setNothingWindowPlate();
+        }
         _updateState(() {
           _settingsCanvasSize = null;
           _isTransitioning = false;
@@ -379,6 +446,18 @@ extension _PlayerTransitions on _PlayerViewState {
         _nextUpResizeInFlight) {
       return;
     }
+    
+    
+    
+    
+    if (AppState.isNothingStyle) {
+      try {
+        await windowManager.setBackgroundColor(Colors.transparent);
+      } catch (_) {
+        
+        
+      }
+    }
     _updateState(() {
       _menuResizeInFlight = true;
       _menuSide = toLeft ? 'left' : 'right';
@@ -392,15 +471,27 @@ extension _PlayerTransitions on _PlayerViewState {
       final ratio = MediaQuery.devicePixelRatioOf(context);
       _menuBaseViewportWidth = bounds.width;
       _menuNativeExtra = (AppState.menuExtraSpace * ratio).round() / ratio;
-      await _writeWindowBounds(
+      
+      
+      
+      
+      const double menuCardLogicalHeight = 140.0;
+      final double cardBottom = _menuTop + menuCardLogicalHeight;
+      final double neededY = cardBottom > bounds.height
+          ? cardBottom - bounds.height
+          : 0.0;
+      _menuNativeExtraY = AppState.isNothingStyle ? neededY : 0.0;
+      
+      
+      
+      final resize = _writeWindowBounds(
         Rect.fromLTWH(
           bounds.left - (toLeft ? _menuNativeExtra : 0),
           bounds.top,
           bounds.width + _menuNativeExtra,
-          bounds.height,
+          bounds.height + _menuNativeExtraY,
         ),
       );
-      if (!mounted) return;
       _updateState(() {
         _leftPadding = toLeft ? _menuNativeExtra : 0;
         _isMenuOpen = true;
@@ -413,6 +504,7 @@ extension _PlayerTransitions on _PlayerViewState {
           _menuAnimController.forward();
         }
       }
+      await resize;
     } catch (error) {
       debugPrint('右键菜单展开失败: $error');
     } finally {
@@ -421,6 +513,45 @@ extension _PlayerTransitions on _PlayerViewState {
         if (_nextUpResizePending) _onNextUpVisibilityChanged();
       }
     }
+  }
+
+  
+  
+  
+  Future<void> _setNothingWindowPlate() async {
+    if (!AppState.isNothingStyle) return;
+    try {
+      await windowManager.setBackgroundColor(Colors.transparent);
+    } catch (_) {
+      
+    }
+  }
+
+  
+  
+  Future<void> _releaseMenuReservation(int? serial) async {
+    await WidgetsBinding.instance.endOfFrame;
+    if (serial != null && !_isCurrentWindowTransition(serial)) return;
+    if (!mounted) return;
+    final bounds = await _readWindowBounds();
+    if (serial != null && !_isCurrentWindowTransition(serial)) return;
+    if (!mounted) return;
+    final resetLeft = bounds.left + _leftPadding;
+    _leftPadding = 0.0;
+    final resetExtraY = _menuNativeExtraY;
+    _menuNativeExtraY = 0;
+    await _writeWindowBounds(
+      Rect.fromLTWH(
+        resetLeft,
+        bounds.top,
+        math.max(0.0, bounds.width - _menuNativeExtra),
+        math.max(0.0, bounds.height - resetExtraY),
+      ),
+      serial: serial,
+    );
+    _menuBaseViewportWidth = null;
+    await _setNothingWindowPlate();
+    await WidgetsBinding.instance.endOfFrame;
   }
 
   Future<void> _closeMenu() async {
@@ -439,20 +570,7 @@ extension _PlayerTransitions on _PlayerViewState {
       }
       if (!mounted) return;
       _updateState(() => _isMenuOpen = false);
-      await WidgetsBinding.instance.endOfFrame;
-      final bounds = await _readWindowBounds();
-      if (!mounted) return;
-      double resetLeft = bounds.left + _leftPadding;
-      _leftPadding = 0.0;
-      await _writeWindowBounds(
-        Rect.fromLTWH(
-          resetLeft,
-          bounds.top,
-          bounds.width - _menuNativeExtra,
-          bounds.height,
-        ),
-      );
-      await WidgetsBinding.instance.endOfFrame;
+      await _releaseMenuReservation(null);
     } catch (error) {
       debugPrint('右键菜单收起失败: $error');
     } finally {
@@ -506,10 +624,15 @@ extension _PlayerTransitions on _PlayerViewState {
           isMousePassthroughAvailable: _isSystemTrayReady,
           glassBackdropKey: glassBackdropKey,
           glassCaptureReady: glassCaptureReady,
+          nothingNavOnRight:
+              _displayLayout == WidgetLayout.vertical &&
+              _settingsSide == 'left',
+          nothingWideLayout: _displayLayout == WidgetLayout.horizontal,
           onThemeChanged: () {
-            _updateState(() {});
-            unawaited(_updateColorScheme());
-            unawaited(AppState.saveSettings());
+            unawaited(_handleThemeChanged());
+          },
+          onUiStyleChanged: (value) {
+            unawaited(_applyUiStyle(value));
           },
           onVisualChanged: () {
             _updateState(() {});

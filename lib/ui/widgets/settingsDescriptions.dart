@@ -14,6 +14,12 @@ final class SettingsDescriptions {
   static const mousePassthrough = '绝对不会影响你的游戏操作';
 
   
+  static const uiStyle = '整套界面语言；歌词与封面内容不受影响';
+  static const nothingCoverSpin = '默认静止；打开后点阵封面在播放时缓慢旋转';
+  static const nothingProgressStyle = '播放面进度条的读数方式';
+  static const nothingTypographyNote =
+      '当前为 Nothing 风格：界面固定使用 Space Grotesk 与 Space Mono，'
+      '切回 Material 后这里的界面字体会重新生效；歌词字体仍可单独设置。';
   static const colorTheme = '我们拥有绝佳的自研色彩引擎';
   static const settingsNavigationShape = '支持谷歌Material Design样式';
   static const navigationGlass = '类Apple Liquid Glass';
@@ -79,6 +85,7 @@ final class SettingsDescriptions {
 
   
   static const showLyrics = '这是一个神秘的歌词显示';
+  static const lyricsPresentation = '三行居中时，正在唱的一句留在中间，逐字跟着填满';
   static const wordLyrics = '有逐字时间时跟着唱，没有时照常显示整句';
   static const wordLyricsSmoke = '体验当灭霸的感觉';
   static const wordLyricsInactive = '让正在唱的部分更容易看清';

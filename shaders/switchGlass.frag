@@ -11,6 +11,7 @@ uniform vec4 uSampleRect;
 uniform float uSceneMix;
 uniform vec2 uControlSize;
 uniform float uValue;
+uniform float uGear;
 uniform sampler2D uScene;
 out vec4 fragColor;
 
@@ -81,16 +82,22 @@ void main() {
   }
 
   
-  
-  float edge = shoulder(knob.x, 7.6 + uPress * 2.1);
+  float gear = clamp(uGear, 0.0, 1.0);
+  float inside = max(0.0, -knob.x);
+  float strength = mix(1.0, 1.3, gear);
+  float sdf = -inside / max(min(uKnobRect.z, uKnobRect.w), 1.0);
+  float t = clamp((0.8 - (sdf + mix(0.12, 0.18, gear) - 0.15 / strength)) / 0.8, 0.0, 1.0);
+  float scaled = smoothstep(0.0, 1.0, t * t * (3.0 - 2.0 * t));
   vec2 center = uKnobRect.xy + uKnobRect.zw * 0.5;
-  vec2 bend = p - (p - center) * (0.016 + 0.055 * uPress)
-            + knob.yz * edge * (8.8 + 4.0 * uPress);
+  vec2 bend = mix(center, p, mix(mix(0.40, 0.22, gear), 1.0, scaled));
+  float edge = 1.0 - scaled;
   vec3 optical = layersAt(bend);
-  if (edge > 0.48) {
-    vec2 split = knob.yz * edge * edge * (0.35 + 0.60 * uPress);
-    optical.r = layersAt(bend + split).r;
-    optical.b = layersAt(bend - split).b;
+  if (gear > 0.45 && edge > 0.42) {
+    vec2 split = knob.yz * edge * edge * 1.15;
+    optical.r = layersAt(bend - split).r;
+    optical.b = layersAt(bend + split).b;
+    float y = dot(optical, luma);
+    optical = clamp((optical - y) * 1.12 + y, 0.0, 1.0);
   }
   float exposure = dot(optical, luma);
   float key = smoothstep(0.0, 0.96, dot(knob.yz, light));

@@ -6,10 +6,11 @@ import 'package:flutter/material.dart';
 
 class LayoutMorphMotion extends ChangeNotifier {
   final AnimationController controller;
-  final Curve curve;
+  Curve curve;
   bool active = false, holding = false, trimRequested = false;
   bool freshBackdrop = false;
   bool towardVertical = true;
+  bool uniform = false;
   int serial = 0;
   Rect beginFrame = Rect.zero, endFrame = Rect.zero;
   Rect stageBounds = Rect.zero, targetBounds = Rect.zero;
@@ -25,6 +26,19 @@ class LayoutMorphMotion extends ChangeNotifier {
          value: 1,
        ) {
     controller.addListener(notifyListeners);
+  }
+
+  
+  
+  void configure({
+    required Duration duration,
+    required Curve curve,
+    bool uniform = false,
+  }) {
+    this.uniform = uniform;
+    if (controller.duration == duration && this.curve == curve) return;
+    this.curve = curve;
+    controller.duration = duration;
   }
 
   double get progress => curve.transform(controller.value.clamp(0.0, 1.0));
@@ -43,6 +57,7 @@ class LayoutMorphMotion extends ChangeNotifier {
     final p = curve.transform(value.clamp(0.0, 1.0));
     if (p <= 0) return begin;
     if (p >= 1) return end;
+    if (uniform) return Rect.lerp(begin, end, p)!;
     final q = 1 - p;
     
     

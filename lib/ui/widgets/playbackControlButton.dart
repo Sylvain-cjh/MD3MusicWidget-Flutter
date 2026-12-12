@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 
+import '../../core/appState.dart';
 import '../animations/coverParallaxMotion.dart';
 import '../animations/transportTactileMotion.dart';
+import 'navigationGlassSurface.dart';
 import 'smoothRoundedClip.dart';
 
 
@@ -17,6 +19,7 @@ class PlaybackControlButton extends StatefulWidget {
   final int direction;
   final String label;
   final VoidCallback? onPressed;
+  final GlobalKey? glassBackdropKey;
   const PlaybackControlButton({
     super.key,
     required this.width,
@@ -30,6 +33,7 @@ class PlaybackControlButton extends StatefulWidget {
     required this.onPressed,
     this.isPlaying,
     this.direction = 0,
+    this.glassBackdropKey,
   });
   @override
   State<PlaybackControlButton> createState() => PlaybackControlButtonState();
@@ -168,12 +172,32 @@ class PlaybackControlButtonState extends State<PlaybackControlButton>
     final ShapeBorder shape = widget.borderRadius.topLeft.x >= widget.height / 2
         ? const StadiumBorder()
         : SmoothSurfaceCorners.shape(widget.borderRadius);
-    final surface = RepaintBoundary(
+    final solid = RepaintBoundary(
       child: DecoratedBox(
         decoration: ShapeDecoration(color: widget.background, shape: shape),
         child: const SizedBox.expand(),
       ),
     );
+    final surface =
+        widget.glassBackdropKey != null && AppState.navigationGlassActive
+        ? NavigationGlassSurface(
+            backdropKey: widget.glassBackdropKey!,
+            backgroundRevision: AppState.backgroundRevision,
+            allowCapture: true,
+            trackSize: Size(widget.width, widget.height),
+            builder: (texture) {
+              if (texture == null) return solid;
+              return NavigationGlassThumb(
+                texture: texture,
+                shape: shape,
+                position: 0,
+                engaged: _pressed,
+                trackColor: widget.background.withValues(alpha: 0.42),
+                trackRadius: widget.borderRadius.topLeft.x,
+              );
+            },
+          )
+        : solid;
     final glyph = RepaintBoundary(
       child: LayoutBuilder(
         builder: (context, constraints) {

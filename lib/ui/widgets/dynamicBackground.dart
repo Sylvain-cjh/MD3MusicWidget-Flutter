@@ -549,6 +549,14 @@ class _DynamicBackgroundState extends State<DynamicBackground>
 
   @override
   Widget build(BuildContext context) {
+    
+    
+    
+    if (AppState.isNothingStyle) {
+      return const SizedBox.expand(
+        child: ColoredBox(color: Colors.transparent),
+      );
+    }
     _visualState = _readVisualState();
     final bool isDark = AppState.themeBrightness == Brightness.dark;
 

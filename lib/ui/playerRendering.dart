@@ -37,7 +37,13 @@ extension _PlayerRendering on _PlayerViewState {
     double sLeft = 0;
     double sTop = 0;
 
-    if (isOpen) {
+    
+    
+    
+    final bool holdSettingsLayout = !isOpen && _settingsCanvasSize != null;
+    final bool settingsLaidOut = isOpen || holdSettingsLayout;
+
+    if (settingsLaidOut) {
       if (isV) {
         if (side == "left") {
           pLeft = innerSettingsW;
@@ -68,11 +74,11 @@ extension _PlayerRendering on _PlayerViewState {
     }
 
     double containerW = isV
-        ? (isOpen ? innerPlayerW + innerSettingsW : innerPlayerW)
+        ? (settingsLaidOut ? innerPlayerW + innerSettingsW : innerPlayerW)
         : innerPlayerW;
     double containerH = isV
         ? innerPlayerH
-        : (isOpen ? innerPlayerH + innerSettingsH : innerPlayerH);
+        : (settingsLaidOut ? innerPlayerH + innerSettingsH : innerPlayerH);
     final retainedSettingsCanvas = !_layoutMotion.active && !_layoutPreparing
         ? _settingsCanvasSize
         : null;
@@ -127,6 +133,8 @@ extension _PlayerRendering on _PlayerViewState {
     final double frameWidth = containerW * stageScale;
     final double frameHeight = containerH * stageScale;
     final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final bool nothingSettingsMove =
+        AppState.isNothingStyle && _settingsTransitionActive;
     final Duration frameAnimationDuration =
         _isTransitioning &&
             !_layoutMotion.active &&
@@ -134,13 +142,25 @@ extension _PlayerRendering on _PlayerViewState {
             !_isComponentSizeTransitioning &&
             !isLiveCustomResize &&
             !reduceMotion
-        ? (_settingsTransitionActive
-              ? MediaMotionTokens.settingsDuration(isOpen)
-              : AppState.layoutSwitchDuration)
+        ? (nothingSettingsMove
+              
+              
+              
+              ? (isOpen ? NothingMotion.surface : NothingMotion.section)
+              : (_settingsTransitionActive
+                    ? MediaMotionTokens.settingsDuration(isOpen)
+                    : AppState.layoutSwitchDuration))
         : Duration.zero;
-    final frameCurve = _settingsTransitionActive
-        ? MediaMotionTokens.settingsSurfaceCurve
-        : AppState.layoutSwitchCurve;
+    final frameCurve = nothingSettingsMove
+        ? NothingMotion.curve
+        : (_settingsTransitionActive
+              ? MediaMotionTokens.settingsSurfaceCurve
+              : AppState.layoutSwitchCurve);
+    
+    
+    final Duration slotDuration = nothingSettingsMove
+        ? Duration.zero
+        : frameAnimationDuration;
 
     final backgroundAnchorHeight =
         innerPlayerH - AppState.nextUpPanelExtentOf(_displayLayout);
@@ -160,7 +180,7 @@ extension _PlayerRendering on _PlayerViewState {
       backgroundAnchorLeft,
       isV,
       _layoutMotion.active || _layoutPreparing,
-      frameAnimationDuration,
+      slotDuration,
       frameCurve,
       cropGlow,
       nextUpConfigured,
@@ -169,7 +189,7 @@ extension _PlayerRendering on _PlayerViewState {
       _backgroundAnchor = backgroundAnchor;
       _anchoredPlayerBackground = TweenAnimationBuilder<double>(
         tween: Tween(begin: backgroundAnchorLeft, end: backgroundAnchorLeft),
-        duration: frameAnimationDuration,
+        duration: slotDuration,
         curve: frameCurve,
         builder: (context, displayedLeft, _) => RepaintBoundary(
           child: DynamicBackground(
@@ -190,7 +210,7 @@ extension _PlayerRendering on _PlayerViewState {
       protectPlayer: isOpen && (_layoutMotion.active || _layoutMotion.holding),
       settings: MorphPositioned(
         motion: _layoutMotion,
-        duration: frameAnimationDuration,
+        duration: slotDuration,
         curve: frameCurve,
         left: sLeft,
         top: sTop,
@@ -219,7 +239,7 @@ extension _PlayerRendering on _PlayerViewState {
       ),
       player: MorphPositioned(
         motion: _layoutMotion,
-        duration: frameAnimationDuration,
+        duration: slotDuration,
         curve: frameCurve,
         left: pLeft,
         top: pTop,
@@ -234,142 +254,186 @@ extension _PlayerRendering on _PlayerViewState {
             onTapDown: (_) {
               if (_isMenuOpen) _closeMenu();
             },
-            child: RepaintBoundary(
-              key: const ValueKey('player_content_surface'),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  MorphPositioned(
-                    motion: _layoutMotion,
-                    duration: frameAnimationDuration,
-                    curve: AppState.layoutSwitchCurve,
-                    left: 0,
-                    top: 0,
-                    width: innerPlayerW,
-                    height: corePlayerH,
-                    child: ContinuousTrackControls(
-                      isVertical: isV,
-                      layoutMotion: _layoutMotion,
-                    ),
-                  ),
-                  MorphPositioned(
-                    motion: _layoutMotion,
-                    duration: frameAnimationDuration,
-                    curve: AppState.layoutSwitchCurve,
-                    left: playerHorizontalPadding,
-                    top: corePlayerH + 8.0,
-                    width: innerPlayerW - playerHorizontalPadding * 2,
-                    height: spectrumRowVisible ? 48.0 : 0.0,
-                    child: AnimatedOpacity(
-                      duration: reduceMotion
-                          ? Duration.zero
-                          : const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      opacity: spectrumRowVisible ? 1.0 : 0.0,
-                      child: IgnorePointer(
-                        ignoring: !spectrumRowVisible,
-                        child: SpectrumPerformanceRow(
-                          spectrumMode: AppState.spectrumMode,
-                          isPlaying: AppState.isPlaying,
-                          showPerformance: performanceVisible,
-                          isVertical: isV,
-                        ),
-                      ),
-                    ),
-                  ),
-                  MorphPositioned(
-                    motion: _layoutMotion,
-                    duration: frameAnimationDuration,
-                    curve: AppState.layoutSwitchCurve,
-                    left: playerHorizontalPadding,
-                    top:
-                        corePlayerH +
-                        AppState.spectrumPanelExtentOf(_displayLayout) +
-                        8.0,
-                    width: innerPlayerW - playerHorizontalPadding * 2,
-                    height: lyricsOccupied ? 48.0 : 0.0,
-                    child: AnimatedBuilder(
-                      animation: _lyricsVisualMotion.animation,
-                      builder: (context, child) => Align(
-                        alignment: Alignment.topCenter,
-                        child: SizedBox(
-                          height: math.max(
-                            0.0,
-                            48 - 64 * _lyricsVisualMotion.animation.value,
-                          ),
-                          child: ClipRect(
-                            child: OverflowBox(
-                              minHeight: 48,
-                              maxHeight: 48,
-                              alignment: Alignment.topCenter,
-                              child: child,
-                            ),
-                          ),
-                        ),
-                      ),
-                      child: IgnorePointer(
-                        ignoring: !lyricsVisible,
-                        child: AnimatedSwitcher(
-                          duration: reduceMotion
-                              ? Duration.zero
-                              : const Duration(milliseconds: 200),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeOutCubic,
-                          layoutBuilder: (child, previous) => Stack(
-                            fit: StackFit.expand,
-                            children: [...previous, ?child],
-                          ),
-                          child: lyricsVisible
-                              ? const MusicLyricsPanel(
-                                  key: ValueKey('visible_lyrics'),
-                                )
-                              : const SizedBox.shrink(
-                                  key: ValueKey('hidden_lyrics'),
-                                ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  MorphPositioned(
-                    motion: _layoutMotion,
-                    duration: frameAnimationDuration,
-                    curve: AppState.layoutSwitchCurve,
-                    left: playerHorizontalPadding,
-                    top:
-                        corePlayerH +
-                        AppState.spectrumPanelExtentOf(_displayLayout) +
-                        AppState.lyricsPanelExtentOf(_displayLayout) +
-                        8.0,
-                    width: innerPlayerW - playerHorizontalPadding * 2,
-                    height: nextUpOccupied ? 48.0 : 0.0,
-                    child: _followLyrics(
-                      IgnorePointer(
-                        ignoring: !nextUpVisible,
-                        child: nextUpConfigured || nextUpOccupied
-                            ? MusicNextUpPanel(
-                                presenceAnimation: _nextUpMotion.animation,
+            child: SnapshotProbe.wrap(
+              _snapshotKey,
+              RepaintBoundary(
+                key: const ValueKey('player_content_surface'),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    MorphPositioned(
+                      motion: _layoutMotion,
+                      duration: slotDuration,
+                      curve: AppState.layoutSwitchCurve,
+                      left: 0,
+                      top: 0,
+                      width: innerPlayerW,
+                      height: AppState.isNothingStyle
+                          ? innerPlayerH
+                          : corePlayerH,
+                      child: AnimatedSwitcher(
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : const Duration(milliseconds: 260),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        child: AppState.isNothingStyle
+                            ? NothingPlayerSurface(
+                                key: const ValueKey('nothing_player_surface'),
+                                isVertical: isV,
+                                spectrumVisible: spectrumRowVisible,
+                                lyricsVisible: lyricsVisible,
                               )
-                            : const SizedBox.shrink(),
+                            : KeyedSubtree(
+                                key: const ValueKey('material_player_surface'),
+                                child: ContinuousTrackControls(
+                                  isVertical: isV,
+                                  layoutMotion: _layoutMotion,
+                                  glassBackdropKey: _layoutBackdropKey,
+                                ),
+                              ),
                       ),
                     ),
-                  ),
-                  MorphPositioned(
-                    motion: _layoutMotion,
-                    duration: frameAnimationDuration,
-                    curve: AppState.layoutSwitchCurve,
-                    left: 0,
-                    top: corePlayerH,
-                    width: innerPlayerW,
-                    height: math.max(0, innerPlayerH - corePlayerH),
-                    child: ValueListenableBuilder<int>(
-                      valueListenable: AppState.backgroundRevision,
-                      builder: (context, revision, child) => PlaybackPauseShade(
-                        key: const ValueKey('auxiliary_pause_shade'),
-                        paused: !AppState.isPlaying,
+                    MorphPositioned(
+                      motion: _layoutMotion,
+                      duration: slotDuration,
+                      curve: AppState.layoutSwitchCurve,
+                      left: playerHorizontalPadding,
+                      top: corePlayerH +
+                          (AppState.isNothingStyle
+                              ? 0.0
+                              : AppState.lyricsPanelExtentOf(_displayLayout)) +
+                          8.0,
+                      width: innerPlayerW - playerHorizontalPadding * 2,
+                      height: AppState.isNothingStyle
+                          ? 0.0
+                          : (spectrumRowVisible ? 48.0 : 0.0),
+                      child: AnimatedOpacity(
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        opacity: AppState.isNothingStyle || !spectrumRowVisible
+                            ? 0.0
+                            : 1.0,
+                        child: IgnorePointer(
+                          ignoring: !spectrumRowVisible,
+                          child: SpectrumPerformanceRow(
+                            spectrumMode: AppState.spectrumMode,
+                            isPlaying: AppState.isPlaying,
+                            showPerformance: performanceVisible,
+                            isVertical: isV,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    MorphPositioned(
+                      motion: _layoutMotion,
+                      duration: slotDuration,
+                      curve: AppState.layoutSwitchCurve,
+                      left: playerHorizontalPadding,
+                      top: corePlayerH +
+                          (AppState.isNothingStyle
+                              ? AppState.spectrumPanelExtentOf(_displayLayout)
+                              : 0.0) +
+                          8.0,
+                      width: innerPlayerW - playerHorizontalPadding * 2,
+                      height: AppState.isNothingStyle
+                          ? 0.0
+                          : (lyricsOccupied ? AppState.lyricsStripHeight : 0.0),
+                      child: AnimatedBuilder(
+                        animation: _lyricsVisualMotion.animation,
+                        builder: (context, child) {
+                          final strip = AppState.lyricsStripHeight;
+                          return Align(
+                            alignment: Alignment.center,
+                            child: SizedBox(
+                              height: math.max(
+                                0.0,
+                                strip -
+                                    LyricsVisualMotion.reservedExtent *
+                                        _lyricsVisualMotion.animation.value,
+                              ),
+                              child: ClipRect(
+                                child: OverflowBox(
+                                  minHeight: strip,
+                                  maxHeight: strip,
+                                  alignment: Alignment.topCenter,
+                                  child: child,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                        child: IgnorePointer(
+                          ignoring: !lyricsVisible,
+                          child: AnimatedSwitcher(
+                            duration: reduceMotion
+                                ? Duration.zero
+                                : const Duration(milliseconds: 200),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeOutCubic,
+                            layoutBuilder: (child, previous) => Stack(
+                              fit: StackFit.expand,
+                              children: [...previous, ?child],
+                            ),
+                            child: lyricsVisible
+                                ? const MusicLyricsPanel(
+                                    key: ValueKey('visible_lyrics'),
+                                  )
+                                : const SizedBox.shrink(
+                                    key: ValueKey('hidden_lyrics'),
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    MorphPositioned(
+                      motion: _layoutMotion,
+                      duration: slotDuration,
+                      curve: AppState.layoutSwitchCurve,
+                      left: playerHorizontalPadding,
+                      top:
+                          corePlayerH +
+                          AppState.spectrumPanelExtentOf(_displayLayout) +
+                          AppState.lyricsPanelExtentOf(_displayLayout) +
+                          8.0,
+                      width: innerPlayerW - playerHorizontalPadding * 2,
+                      height: AppState.isNothingStyle
+                          ? 0.0
+                          : (nextUpOccupied ? 48.0 : 0.0),
+                      child: _followLyrics(
+                        IgnorePointer(
+                          ignoring: !nextUpVisible,
+                          child: nextUpConfigured || nextUpOccupied
+                              ? MusicNextUpPanel(
+                                  presenceAnimation: _nextUpMotion.animation,
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                    MorphPositioned(
+                      motion: _layoutMotion,
+                      duration: slotDuration,
+                      curve: AppState.layoutSwitchCurve,
+                      left: 0,
+                      top: corePlayerH,
+                      width: innerPlayerW,
+                      height: AppState.isNothingStyle
+                          ? 0.0
+                          : math.max(0, innerPlayerH - corePlayerH),
+                      child: ValueListenableBuilder<int>(
+                        valueListenable: AppState.backgroundRevision,
+                        builder: (context, revision, child) =>
+                            PlaybackPauseShade(
+                              key: const ValueKey('auxiliary_pause_shade'),
+                              paused: !AppState.isPlaying,
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -380,11 +444,20 @@ extension _PlayerRendering on _PlayerViewState {
 
     
     
+    
+    
+    
+    
+    
+    
+    
+    
+    final background = playerBackground;
     final backgroundBlend = LayoutBackdropBlend(
       motion: _layoutMotion,
       previous: _layoutPreviousBackdrop,
       targetSize: Size(canvasDesignW, canvasDesignH),
-      child: playerBackground,
+      child: background,
     );
     Widget mainStage = AnimatedBuilder(
       animation: _componentSizeScaleListenable,
@@ -457,19 +530,28 @@ extension _PlayerRendering on _PlayerViewState {
           frameAnimationCurve: frameCurve,
           transformOnly: transformOnly,
           background: backdrop,
+          
+          
+          
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(
-              SmoothSurfaceCorners.windowRadius *
+              (AppState.isNothingStyle
+                      ? NothingTokens.windowRadius
+                      : SmoothSurfaceCorners.windowRadius) *
                   (transformOnly ? 1.0 : animatedFrameScale),
             ),
             border: Border.all(
-              color: AppState.currentScheme.outlineVariant.withValues(
-                alpha: 0.28,
-              ),
-              width: RoundedRasterScale.hairline(
-                context,
-                scale: transformOnly ? animatedFrameScale : 1,
-              ),
+              color: AppState.isNothingStyle
+                  ? AppState.currentScheme.outline
+                  : AppState.currentScheme.outlineVariant.withValues(
+                      alpha: 0.28,
+                    ),
+              width: AppState.isNothingStyle
+                  ? 1
+                  : RoundedRasterScale.hairline(
+                      context,
+                      scale: transformOnly ? animatedFrameScale : 1,
+                    ),
             ),
           ),
           child: child!,
@@ -499,11 +581,23 @@ extension _PlayerRendering on _PlayerViewState {
     );
 
     return AnimatedTheme(
-      data: ThemeData(useMaterial3: true, colorScheme: AppState.currentScheme),
-      duration: const Duration(milliseconds: 600),
+      
+      
+      data: AppState.isNothingStyle
+          ? AppState.buildTheme()
+          : ThemeData(useMaterial3: true, colorScheme: AppState.currentScheme),
+      
+      
+      duration: _suppressThemeAnimation
+          ? Duration.zero
+          : const Duration(milliseconds: 600),
       curve: Curves.easeInOutCubic,
       child: AppTypographyTheme(
-        family: AppState.effectiveGlobalFontFamily,
+        
+        
+        family: AppState.isNothingStyle
+            ? NothingTokens.displayFont
+            : AppState.effectiveGlobalFontFamily,
         fallback: AppState.textFontFallback,
         displayScale: AppState.componentScale,
         child: Scaffold(
@@ -511,84 +605,244 @@ extension _PlayerRendering on _PlayerViewState {
           body: SizedBox(
             width: double.infinity,
             height: double.infinity,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                AnimatedBuilder(
-                  animation: _layoutMotion,
-                  child: mainStage,
-                  builder: (context, child) {
-                    final viewport = MediaQuery.sizeOf(context);
-                    final dpr = MediaQuery.devicePixelRatioOf(context);
-                    final frame = _orientationFrameInViewport(viewport, dpr);
-                    final menuAnchored =
-                        _menuSide == 'left' &&
-                        (_isMenuOpen || _menuResizeInFlight);
-                    final menuLeft = menuAnchored
-                        ? math.max(
-                            0.0,
-                            viewport.width -
-                                (_menuBaseViewportWidth ?? viewport.width),
-                          )
-                        : null;
-                    final settingsLeft = frame == null && !menuAnchored
-                        ? _settingsLeftInViewport(viewport, dpr)
-                        : null;
-                    return Positioned(
-                      left:
-                          frame?.left ??
-                          menuLeft ??
-                          settingsLeft ??
-                          (anchorRight ? null : _leftPadding),
-                      right: frame == null && !menuAnchored && anchorRight
-                          ? 0
-                          : null,
-                      top: frame?.top ?? 0,
-                      child: child!,
-                    );
-                  },
+            child: RepaintBoundary(
+              key: _windowCaptureKey,
+              
+              
+              
+              
+              child: ContinuousCornerClip(
+                
+                
+                
+                borderRadius: BorderRadius.circular(
+                  AppState.isNothingStyle
+                      ? NothingTokens.windowRadius *
+                            (_isComponentSizeTransitioning
+                                ? 1.0
+                                : renderFrameScale)
+                      : 0,
                 ),
-                if (_isMenuOpen)
-                  Positioned(
-                    left: _menuSide == "left" ? 0 : AppState.baseWindowWidth,
-                    top: _menuTop,
-                    width: AppState.menuExtraSpace,
-                    child: OverflowBox(
-                      fit: OverflowBoxFit.deferToChild,
-                      minWidth: AppState.unscaledMenuExtraSpace,
-                      maxWidth: AppState.unscaledMenuExtraSpace,
-                      alignment: _menuSide == 'left'
-                          ? Alignment.topRight
-                          : Alignment.topLeft,
-                      child: Transform.scale(
-                        scale: renderContentScale,
-                        alignment: _menuSide == "left"
-                            ? Alignment.topRight
-                            : Alignment.topLeft,
-                        child: RoundedRasterScale(
-                          scale: renderContentScale,
-                          child: Align(
+                clipBehavior: AppState.isNothingStyle
+                    ? Clip.antiAlias
+                    : Clip.none,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    
+                    
+                    
+                    if (AppState.isNothingStyle)
+                      _nothingPaperField(
+                        vertical: isV,
+                        settingsSide: side,
+                        
+                        
+                        
+                        settingsOpen: settingsLaidOut,
+                        
+                        
+                        
+                        playerWidth: AppState.baseWindowWidth,
+                        playerHeight: AppState.baseWindowHeight,
+                        windowWidth: MediaQuery.sizeOf(context).width,
+                        menuSide: _menuSide,
+                        menuOpen: _isMenuOpen || _menuResizeInFlight,
+                        radius:
+                            NothingTokens.windowRadius *
+                            (_isComponentSizeTransitioning
+                                ? 1.0
+                                : renderFrameScale),
+                      ),
+                    AnimatedBuilder(
+                      animation: _layoutMotion,
+                      child: mainStage,
+                      builder: (context, child) {
+                        final viewport = MediaQuery.sizeOf(context);
+                        final dpr = MediaQuery.devicePixelRatioOf(context);
+                        final frame = _orientationFrameInViewport(
+                          viewport,
+                          dpr,
+                        );
+                        final menuAnchored =
+                            _menuSide == 'left' &&
+                            (_isMenuOpen || _menuResizeInFlight);
+                        final menuLeft = menuAnchored
+                            ? math.max(
+                                0.0,
+                                viewport.width -
+                                    (_menuBaseViewportWidth ?? viewport.width),
+                              )
+                            : null;
+                        final settingsLeft = frame == null && !menuAnchored
+                            ? _settingsLeftInViewport(viewport, dpr)
+                            : null;
+                        return Positioned(
+                          left:
+                              frame?.left ??
+                              menuLeft ??
+                              settingsLeft ??
+                              (anchorRight ? null : _leftPadding),
+                          right: frame == null && !menuAnchored && anchorRight
+                              ? 0
+                              : null,
+                          top: frame?.top ?? 0,
+                          child: child!,
+                        );
+                      },
+                    ),
+                    if (_isMenuOpen)
+                      Positioned(
+                        left: _menuSide == "left"
+                            ? 0
+                            : AppState.baseWindowWidth,
+                        top: _menuTop,
+                        width: AppState.menuExtraSpace,
+                        child: OverflowBox(
+                          fit: OverflowBoxFit.deferToChild,
+                          minWidth: AppState.unscaledMenuExtraSpace,
+                          maxWidth: AppState.unscaledMenuExtraSpace,
+                          alignment: _menuSide == 'left'
+                              ? Alignment.topRight
+                              : Alignment.topLeft,
+                          child: Transform.scale(
+                            scale: renderContentScale,
                             alignment: _menuSide == "left"
                                 ? Alignment.topRight
                                 : Alignment.topLeft,
-                            child: SlideMenu(
-                              animation: _menuAnimController,
-                              menuSide: _menuSide,
-                              onSettingsTap: _toggleSettings,
-                              onExitTap: () {
-                                windowManager.hide();
-                                unawaited(_exitApplication());
-                              },
+                            child: RoundedRasterScale(
+                              scale: renderContentScale,
+                              child: Align(
+                                alignment: _menuSide == "left"
+                                    ? Alignment.topRight
+                                    : Alignment.topLeft,
+                                child: SlideMenu(
+                                  animation: _menuAnimController,
+                                  menuSide: _menuSide,
+                                  onSettingsTap: _toggleSettings,
+                                  onExitTap: () {
+                                    windowManager.hide();
+                                    unawaited(_exitApplication());
+                                  },
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-              ],
+                    
+                    
+                    if (_styleSweepFrame != null)
+                      Positioned.fill(
+                        child: UiStyleSweep(
+                          frame: _styleSweepFrame!,
+                          progress: _styleSweepController,
+                          lineColor: AppState.currentScheme.onSurface,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  
+  
+  
+  
+  
+  Widget _nothingPaperField({
+    required bool vertical,
+    required String settingsSide,
+    required bool settingsOpen,
+    required double playerWidth,
+    required double playerHeight,
+    required double windowWidth,
+    required String menuSide,
+    required bool menuOpen,
+    required double radius,
+  }) {
+    final scheme = AppState.currentScheme;
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    final borderRadius = BorderRadius.circular(radius);
+    final plate = ContinuousCornerClip(
+      borderRadius: borderRadius,
+      child: ColoredBox(color: scheme.surface),
+    );
+    return AnimatedBuilder(
+      animation: _layoutMotion,
+      builder: (context, _) {
+        final viewport = MediaQuery.sizeOf(context);
+        final frame = _orientationFrameInViewport(
+          viewport,
+          MediaQuery.devicePixelRatioOf(context),
+        );
+        
+        
+        if (frame != null && !menuOpen) {
+          return Positioned(
+            left: frame.left,
+            top: frame.top,
+            width: frame.width,
+            height: frame.height,
+            child: plate,
+          );
+        }
+        
+        
+        
+        
+        if (_settingsTransitionActive && !menuOpen) {
+          final onLeft = vertical && settingsSide == 'left';
+          return Positioned(
+            left: onLeft ? null : 0,
+            right: onLeft ? 0 : null,
+            top: 0,
+            width: playerWidth,
+            height: playerHeight,
+            child: plate,
+          );
+        }
+        return _nothingPaperFill(
+          plate: plate,
+          menuOpen: menuOpen,
+          menuSide: menuSide,
+        );
+      },
+    );
+  }
+
+  Widget _nothingPaperFill({
+    required Widget plate,
+    required bool menuOpen,
+    required String menuSide,
+  }) {
+    final reserve = menuOpen ? AppState.menuExtraSpace : 0.0;
+    
+    
+    
+    final bottom = menuOpen ? math.max(0.0, _menuNativeExtraY) : 0.0;
+    return Positioned.fill(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: menuSide == 'left' ? reserve : 0,
+          right: menuSide == 'right' ? reserve : 0,
+          bottom: bottom,
+        ),
+        child: plate,
       ),
     );
   }

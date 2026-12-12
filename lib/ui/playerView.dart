@@ -6,12 +6,15 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show OverflowBoxFit, RenderBox;
+import 'package:flutter/rendering.dart'
+    show OverflowBoxFit, RenderBox, RenderRepaintBoundary;
 import 'package:window_manager/window_manager.dart';
 import 'package:tray_manager/tray_manager.dart' as tm;
 
 import '../core/appState.dart';
+import '../core/appUiStyle.dart';
 import '../core/widgetDiagnostics.dart';
+import '../core/snapshotProbe.dart';
 import '../core/nativeWindowGeometry.dart';
 import '../core/windowGeometryQueue.dart';
 import '../core/windowsTrayBridge.dart';
@@ -34,6 +37,7 @@ import 'animations/mediaMotionTokens.dart';
 import 'widgets/layoutBackdropBlend.dart';
 import 'widgets/backdropCaptureBoundary.dart';
 import 'widgets/smoothRoundedClip.dart';
+import 'widgets/continuousSurfaceBorder.dart';
 import 'widgets/dynamicBackground.dart';
 import 'widgets/lockedAspectResizeArea.dart';
 import 'widgets/trackControls.dart';
@@ -42,11 +46,13 @@ import 'widgets/musicLyricsPanel.dart';
 import 'widgets/musicNextUpPanel.dart';
 import 'widgets/spectrumPerformanceRow.dart';
 import 'widgets/slideMenu.dart';
+import 'widgets/uiStyleSweep.dart';
 import 'widgets/settingsPanel.dart';
 import 'widgets/nativeClientViewport.dart';
 import 'widgets/orientationScene.dart';
 import 'widgets/mediaGeometry.dart';
 
+import 'nothing/nothingPlayerSurface.dart';
 part 'playerServices.dart';
 part 'playerArtwork.dart';
 part 'playerMedia.dart';
@@ -133,6 +139,12 @@ class _PlayerViewState extends State<PlayerView>
 
   bool _isSettingsOpen = false;
   bool _settingsVisualOpen = false;
+  final GlobalKey _snapshotKey = GlobalKey();
+  final GlobalKey _windowCaptureKey = GlobalKey();
+  late final AnimationController _styleSweepController;
+  ui.Image? _styleSweepFrame;
+  bool _styleSweepPending = false;
+  bool _suppressThemeAnimation = false;
   bool _settingsTransitionActive = false;
   Size? _settingsCanvasSize;
   Completer<void>? _settingsSettled;
@@ -195,6 +207,10 @@ class _PlayerViewState extends State<PlayerView>
   double? _menuBaseViewportWidth;
   double _menuNativeExtra = 0;
 
+  
+  
+  double _menuNativeExtraY = 0;
+
   @override
   void initState() {
     super.initState();
@@ -214,6 +230,33 @@ class _PlayerViewState extends State<PlayerView>
     AppState.nextUpPreviewVisible.addListener(_onNextUpVisibilityChanged);
     AppState.nextUpPreviewController.refresh();
     if (AppState.nextUpPreviewVisible.value) _onNextUpVisibilityChanged();
+
+    if (SnapshotProbe.openMenu) {
+      Future<void>.delayed(
+        const Duration(milliseconds: 3500),
+        () => unawaited(_openMenu(false)),
+      );
+    }
+    if (SnapshotProbe.dumpEnabled) {
+      Future<void>.delayed(
+        const Duration(milliseconds: 6000),
+        SnapshotProbe.dumpTree,
+      );
+    }
+    if (SnapshotProbe.enabled) {
+      Future<void>.delayed(
+        Duration(milliseconds: SnapshotProbe.delayMs),
+        () => SnapshotProbe.capture(
+          _snapshotKey,
+          SnapshotProbe.openSettings ? _toggleSettings : null,
+        ),
+      );
+    }
+
+    _styleSweepController = AnimationController(
+      duration: const Duration(milliseconds: 300),
+      vsync: this,
+    )..addStatusListener(_onStyleSweepStatus);
 
     _menuAnimController = AnimationController(
       duration: MediaMotionTokens.menuOpen,
@@ -318,6 +361,8 @@ class _PlayerViewState extends State<PlayerView>
     AppState.nextUpPreviewVisible.removeListener(_onNextUpVisibilityChanged);
     _nextUpMotion.dispose();
     AppState.nextUpPanelOccupied = false;
+    _styleSweepController.dispose();
+    _styleSweepFrame?.dispose();
     _menuAnimController.dispose();
     _frameScaleController.dispose();
     _contentScaleController.dispose();
@@ -331,6 +376,91 @@ class _PlayerViewState extends State<PlayerView>
 
   double get _contentScale => _contentScaleController.value;
   set _contentScale(double value) => _contentScaleController.value = value;
+
+  void _onStyleSweepStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    final frame = _styleSweepFrame;
+    if (frame == null) return;
+    setState(() => _styleSweepFrame = null);
+    frame.dispose();
+  }
+
+  
+  
+  
+  
+  Future<void> _handleThemeChanged() async {
+    _updateState(() {});
+    unawaited(_updateColorScheme());
+    unawaited(AppState.saveSettings());
+  }
+
+  
+  
+  
+  
+  Future<void> _applyUiStyle(AppUiStyle value) async {
+    if (value == AppState.uiStyle || _styleSweepPending) return;
+    _styleSweepPending = true;
+    try {
+      final reduceMotion =
+          MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+      ui.Image? frame;
+      if (!reduceMotion) frame = await _captureWindowFrame();
+      if (!mounted) {
+        frame?.dispose();
+        return;
+      }
+      _updateState(() {
+        AppState.uiStyle = value;
+        _suppressThemeAnimation = true;
+        _styleSweepFrame?.dispose();
+        _styleSweepFrame = frame;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _suppressThemeAnimation = false);
+      });
+      if (frame != null) _styleSweepController.forward(from: 0);
+      unawaited(_updateColorScheme());
+      unawaited(AppState.saveSettings());
+    } finally {
+      _styleSweepPending = false;
+    }
+  }
+
+  
+  
+  
+  Future<ui.Image?> _captureWindowFrame() async {
+    
+    
+    
+    await WidgetsBinding.instance.endOfFrame;
+    await WidgetsBinding.instance.endOfFrame;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      if (!mounted) return null;
+      final render = _windowCaptureKey.currentContext?.findRenderObject();
+      if (render is! RenderRepaintBoundary || !render.hasSize) return null;
+      var ready = true;
+      assert(() {
+        ready = !render.debugNeedsPaint;
+        return true;
+      }());
+      if (ready) {
+        try {
+          
+          
+          return await render.toImage(pixelRatio: 1.0);
+        } catch (error) {
+          debugPrint('UI style sweep capture failed: $error');
+          return null;
+        }
+      }
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    debugPrint('UI style sweep skipped: the window was still painting');
+    return null;
+  }
 
   TickerFuture _animateFrameScale(double target) {
     return _frameScaleController.animateWith(

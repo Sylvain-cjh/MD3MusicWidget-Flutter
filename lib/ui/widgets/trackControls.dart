@@ -30,10 +30,12 @@ int get _globalSlideDirection => AppState.trackNavigation.direction;
 class ContinuousTrackControls extends StatefulWidget {
   final bool isVertical;
   final LayoutMorphMotion? layoutMotion;
+  final GlobalKey? glassBackdropKey;
   const ContinuousTrackControls({
     super.key,
     required this.isVertical,
     this.layoutMotion,
+    this.glassBackdropKey,
   });
 
   @override
@@ -827,6 +829,7 @@ class _ContinuousTrackControlsState extends State<ContinuousTrackControls> {
                       iconSize: btnH * 0.54,
                       label: '上一首',
                       direction: -1,
+                      glassBackdropKey: widget.glassBackdropKey,
                       onPressed: () {
                         AppState.sendCommand(MediaCommand.previous);
                       },
@@ -857,6 +860,7 @@ class _ContinuousTrackControlsState extends State<ContinuousTrackControls> {
                       iconSize: btnH * 0.54,
                       label: '下一首',
                       direction: 1,
+                      glassBackdropKey: widget.glassBackdropKey,
                       onPressed: () {
                         AppState.sendCommand(MediaCommand.next);
                       },
@@ -889,6 +893,7 @@ class _ContinuousTrackControlsState extends State<ContinuousTrackControls> {
                       iconSize: playH * 0.59,
                       isPlaying: _displayPlaying,
                       label: _displayPlaying ? '暂停' : '播放',
+                      glassBackdropKey: widget.glassBackdropKey,
                       onPressed: _togglePlaying,
                     )
                   : const SizedBox.shrink(),

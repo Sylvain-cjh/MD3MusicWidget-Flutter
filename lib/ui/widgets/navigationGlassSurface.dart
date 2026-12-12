@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../core/appState.dart';
 import '../../core/recoverableResource.dart';
 import '../../core/widgetDiagnostics.dart';
 import 'backdropCaptureBoundary.dart';
@@ -315,19 +316,32 @@ class NavigationGlassTrack extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RepaintBoundary(
     child: CustomPaint(
-      painter: _GlassTrackPainter(texture, shape, color, radius),
+      painter: _GlassTrackPainter(
+        texture,
+        shape,
+        color,
+        radius,
+        AppState.navigationGlassGear,
+      ),
       child: const SizedBox.expand(),
     ),
   );
 }
 
 class _GlassTrackPainter extends CustomPainter {
-  const _GlassTrackPainter(this.texture, this.shape, this.color, this.radius);
+  const _GlassTrackPainter(
+    this.texture,
+    this.shape,
+    this.color,
+    this.radius,
+    this.gear,
+  );
 
   final NavigationGlassTexture texture;
   final ShapeBorder shape;
   final Color color;
   final double radius;
+  final double gear;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -352,7 +366,8 @@ class _GlassTrackPainter extends CustomPainter {
       ..setFloat(25, .5 / texture.image.height)
       ..setFloat(27, 1)
       ..setFloat(28, profile.$1)
-      ..setFloat(29, profile.$2);
+      ..setFloat(29, profile.$2)
+      ..setFloat(32, gear);
     canvas.drawPath(
       shape.getOuterPath(Offset.zero & size),
       Paint()..shader = shader,
@@ -364,7 +379,8 @@ class _GlassTrackPainter extends CustomPainter {
       oldDelegate.texture != texture ||
       oldDelegate.shape != shape ||
       oldDelegate.color != color ||
-      oldDelegate.radius != radius;
+      oldDelegate.radius != radius ||
+      oldDelegate.gear != gear;
 }
 
 
@@ -412,6 +428,7 @@ class NavigationGlassThumb extends StatelessWidget {
           press,
           position,
           () => context.mounted ? context.findRenderObject() : null,
+          AppState.navigationGlassGear,
         ),
         child: const SizedBox.expand(),
       ),
@@ -430,6 +447,7 @@ final class _GlassPainter extends CustomPainter {
     this.press,
     this.position,
     this.findThumb,
+    this.gear,
   );
 
   final NavigationGlassTexture texture;
@@ -441,6 +459,7 @@ final class _GlassPainter extends CustomPainter {
   final double press;
   final double position;
   final RenderObject? Function() findThumb;
+  final double gear;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -512,7 +531,8 @@ final class _GlassPainter extends CustomPainter {
       ..setFloat(28, profile.$1)
       ..setFloat(29, profile.$2)
       ..setFloat(30, trackProfile.$1)
-      ..setFloat(31, trackProfile.$2);
+      ..setFloat(31, trackProfile.$2)
+      ..setFloat(32, gear);
     WidgetDiagnostics.count('navigationGlassPaints');
     
     canvas.drawPath(path, Paint()..shader = shader);
@@ -527,5 +547,6 @@ final class _GlassPainter extends CustomPainter {
       oldDelegate.trackRadius != trackRadius ||
       oldDelegate.dark != dark ||
       oldDelegate.press != press ||
-      oldDelegate.position != position;
+      oldDelegate.position != position ||
+      oldDelegate.gear != gear;
 }

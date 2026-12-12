@@ -4,6 +4,16 @@ part of 'playerView.dart';
 extension _PlayerArtwork on _PlayerViewState {
   Future<void> _updateColorScheme() async {
     if (WidgetDiagnostics.enabled && WidgetDiagnostics.suppressPalette) return;
+    if (AppState.isNothingStyle) {
+      
+      _colorSchemeRequestSerial++;
+      final scheme = NothingTokens.colorScheme(AppState.themeBrightness);
+      if (AppState.currentScheme != scheme) {
+        _updateState(() => AppState.currentScheme = scheme);
+        AppState.notifyBackgroundChanged();
+      }
+      return;
+    }
     final int serial = ++_colorSchemeRequestSerial;
     final provider = AppState.coverProvider;
     if (provider != null) {

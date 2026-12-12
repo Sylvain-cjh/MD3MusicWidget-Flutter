@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/appState.dart';
 import '../../core/recoverableResource.dart';
 import 'settingsGlassBackdrop.dart';
 
@@ -205,6 +206,7 @@ class _LiquidSettingsSwitchState extends State<LiquidSettingsSwitch>
                         _reduce,
                         _focused,
                         widget.onChanged != null,
+                        AppState.navigationGlassGear,
                       ),
                     ),
                   ),
@@ -258,6 +260,7 @@ class _SwitchSkin extends CustomPainter {
     this.reduced,
     this.focused,
     this.enabled,
+    this.gear,
   ) : super(repaint: repaint);
 
   static const travel = 20.0;
@@ -280,6 +283,7 @@ class _SwitchSkin extends CustomPainter {
   final RenderObject? Function() findControl;
   final ColorScheme scheme;
   final bool rtl, reduced, focused, enabled;
+  final double gear;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -403,6 +407,7 @@ class _SwitchSkin extends CustomPainter {
       ..setFloat(23, size.width)
       ..setFloat(24, size.height)
       ..setFloat(25, value)
+      ..setFloat(26, gear)
       ..setImageSampler(0, sample?.image ?? _fallbackSampler);
     canvas.drawPath(
       Path()
@@ -420,5 +425,6 @@ class _SwitchSkin extends CustomPainter {
       old.rtl != rtl ||
       old.reduced != reduced ||
       old.focused != focused ||
-      old.enabled != enabled;
+      old.enabled != enabled ||
+      old.gear != gear;
 }

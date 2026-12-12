@@ -50,6 +50,19 @@ final class SettingsLabels {
   static const mousePassthrough = '鼠标穿透';
 
   
+  static const uiStyle = '界面风格';
+  static const uiStyleMaterial = 'Material';
+  static const uiStyleNothing = 'Nothing';
+  static const nothingCoverSpin = '封面自转';
+  static const nothingProgressStyle = '进度条样式';
+  static const nothingProgressSegmented = '分段刻度';
+  static const nothingProgressLine = '细线游标';
+  static const nothingProgressDots = '点阵';
+  static const nothingProgressBlocks = '实心块';
+  static const nothingProgressRuler = '标尺';
+  static const nothingProgressNotch = '缺口游标';
+  static const nothingProgressDashes = '长划';
+  static const nothingProgressSteps = '八拍';
   static const colorTheme = '色彩主题';
   static const themeSoft = '柔和';
   static const themeVibrant = '艳丽';
@@ -57,6 +70,9 @@ final class SettingsLabels {
   static const themeExpressive = '表现力';
   static const darkMode = '深色模式';
   static const navigationGlass = 'Liquid Glass';
+  static const navigationGlassOff = '关闭';
+  static const navigationGlassStandard = '标准';
+  static const navigationGlassLens = '透镜';
   static const settingsNavigationShape = '设置导航形状';
   static const oled = 'OLED 模式';
   static const glow = '流光背景';
@@ -162,6 +178,9 @@ final class SettingsLabels {
 
   
   static const showLyrics = '显示歌词';
+  static const lyricsPresentation = '歌词排布';
+  static const lyricsPresentationLine = '单行';
+  static const lyricsPresentationApple = '三行居中';
   static const wordLyrics = '逐字高亮';
   static const wordLyricsSmoke = '消散歌词';
   static const wordLyricsStyle = '高亮样式';

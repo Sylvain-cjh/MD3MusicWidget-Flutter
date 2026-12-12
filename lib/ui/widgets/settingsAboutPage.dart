@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/appState.dart';
+import '../../core/appUiStyle.dart';
 import '../../core/releaseCheck.dart';
 import 'continuousSurfaceBorder.dart';
 import 'settingsDescriptions.dart';
@@ -91,6 +93,14 @@ class _SettingsAboutPageState extends State<SettingsAboutPage> {
       future: _version,
       builder: (context, snapshot) {
         final version = snapshot.data;
+        if (AppState.isNothingStyle) {
+          return _buildNothingAbout(
+            context,
+            scheme,
+            version,
+            snapshot.connectionState,
+          );
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -245,6 +255,195 @@ class _SettingsAboutPageState extends State<SettingsAboutPage> {
           ],
         );
       },
+    );
+  }
+
+  
+  Widget _buildNothingAbout(
+    BuildContext context,
+    ColorScheme scheme,
+    String? version,
+    ConnectionState state,
+  ) {
+    final versionText = version != null
+        ? SettingsLabels.aboutVersion(version)
+        : state == ConnectionState.waiting
+        ? SettingsLabels.aboutVersionLoading
+        : SettingsLabels.aboutVersionUnavailable;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              color: scheme.onSurface,
+              alignment: Alignment.center,
+              child: Text(
+                'NN',
+                style: NothingTokens.dot(
+                  const TextStyle(),
+                  fontSize: 20,
+                  color: scheme.surface,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    SettingsLabels.appName,
+                    style: TextStyle(
+                      fontFamily: NothingTokens.displayFont,
+                      fontFamilyFallback: NothingTokens.fontFallback,
+                      fontSize: NothingTokens.subheadingSize,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  Text(
+                    versionText,
+                    style: NothingTokens.mono(
+                      const TextStyle(),
+                      fontSize: NothingTokens.labelSize,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Container(height: 1, color: scheme.outline),
+        const SizedBox(height: 12),
+        Text(
+          SettingsDescriptions.aboutApp,
+          style: TextStyle(
+            fontFamily: NothingTokens.displayFont,
+            fontFamilyFallback: NothingTokens.fontFallback,
+            fontSize: NothingTokens.bodySmSize,
+            height: 1.55,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 14),
+        _nothingAboutAction(
+          scheme,
+          SettingsLabels.aboutCheckUpdate,
+          trailing: _checking ? '...' : '>',
+          onTap: version == null || _checking
+              ? null
+              : () => unawaited(_checkUpdate(version)),
+          filled: true,
+        ),
+        if (_updateMessage case final message?)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                message,
+                style: NothingTokens.mono(
+                  const TextStyle(),
+                  fontSize: NothingTokens.labelSize,
+                  color: _hasUpdate
+                      ? scheme.onSurface
+                      : scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        if (_hasUpdate)
+          _nothingAboutAction(
+            scheme,
+            SettingsLabels.aboutViewUpdate,
+            trailing: '>',
+            onTap: () => _openLink('openReleases'),
+          ),
+        const SizedBox(height: 16),
+        Container(height: 1, color: scheme.outline),
+        _nothingAboutAction(
+          scheme,
+          SettingsLabels.aboutSource,
+          trailing: '>',
+          onTap: () => _openLink('openProject'),
+        ),
+        Container(height: 1, color: scheme.outlineVariant),
+        _nothingAboutAction(
+          scheme,
+          SettingsLabels.aboutReleases,
+          trailing: '>',
+          onTap: () => _openLink('openReleases'),
+        ),
+        Container(height: 1, color: scheme.outlineVariant),
+        _nothingAboutAction(
+          scheme,
+          SettingsLabels.aboutLicenses,
+          trailing: '>',
+          onTap: () => showSettingsLicenses(context),
+        ),
+        if (_linkFailed)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              SettingsDescriptions.aboutLinkFailed,
+              style: NothingTokens.mono(
+                const TextStyle(),
+                fontSize: NothingTokens.labelSize,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _nothingAboutAction(
+    ColorScheme scheme,
+    String label, {
+    required String trailing,
+    required VoidCallback? onTap,
+    bool filled = false,
+  }) {
+    final enabled = onTap != null;
+    final fore = filled ? scheme.surface : scheme.onSurface;
+    final back = filled ? scheme.onSurface : Colors.transparent;
+    return InkWell(
+      onTap: onTap,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.transparent,
+      child: Container(
+        height: 40,
+        padding: EdgeInsets.symmetric(horizontal: filled ? 12 : 0),
+        color: back,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: NothingTokens.mono(
+                  const TextStyle(),
+                  fontSize: NothingTokens.captionSize,
+                  color: enabled ? fore : scheme.outline,
+                ),
+              ),
+            ),
+            Text(
+              trailing,
+              style: NothingTokens.mono(
+                const TextStyle(),
+                fontSize: NothingTokens.captionSize,
+                color: enabled ? fore : scheme.outline,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

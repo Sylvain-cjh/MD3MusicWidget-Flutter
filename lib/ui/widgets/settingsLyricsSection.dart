@@ -21,6 +21,26 @@ extension _SettingsLyricsSection on _SettingsPanelState {
         visible: AppState.showLyrics,
         child: Column(
           children: [
+            _buildDropdownRow<LyricsPresentation>(
+              SettingsLabels.lyricsPresentation,
+              SettingsDescriptions.lyricsPresentation,
+              AppState.lyricsPresentation,
+              (value) {
+                _updateLyricsVisual(() => AppState.lyricsPresentation = value);
+                widget.onLayoutChanged();
+              },
+              const [
+                DropdownMenuEntry(
+                  value: LyricsPresentation.line,
+                  label: SettingsLabels.lyricsPresentationLine,
+                ),
+                DropdownMenuEntry(
+                  value: LyricsPresentation.apple,
+                  label: SettingsLabels.lyricsPresentationApple,
+                ),
+              ],
+            ),
+            _buildDivider(),
             _buildSwitchRow(
               SettingsLabels.hideUnavailableLyrics,
               SettingsDescriptions.hideUnavailableLyrics,
@@ -106,7 +126,10 @@ extension _SettingsLyricsSection on _SettingsPanelState {
                   _updateLyricsVisual(() => AppState.wordLyricsEnabled = value),
             ),
             _buildOptionalSetting(
-              visible: _hasWordTiming && AppState.wordLyricsEnabled,
+              visible:
+                  _hasWordTiming &&
+                  AppState.wordLyricsEnabled &&
+                  !AppState.isNothingStyle,
               child: Column(
                 children: [
                   _buildSwitchRow(
@@ -233,24 +256,25 @@ extension _SettingsLyricsSection on _SettingsPanelState {
               ),
             ),
             _buildDivider(),
-            _buildSwitchRow(
-              SettingsLabels.lyricsUseThemeFont,
-              SettingsDescriptions.lyricsUseThemeFont,
-              AppState.lyricsUseThemeFont,
-              (value) {
-                _updateTypography(() => AppState.lyricsUseThemeFont = value);
-              },
-              onReset: AppState.lyricsUseThemeFont
-                  ? null
-                  : () {
-                      _updateTypography(
-                        () => AppState.lyricsUseThemeFont = true,
-                      );
-                      _finishTypographyChange();
-                    },
-            ),
+            if (!AppState.isNothingStyle)
+              _buildSwitchRow(
+                SettingsLabels.lyricsUseThemeFont,
+                SettingsDescriptions.lyricsUseThemeFont,
+                AppState.lyricsUseThemeFont,
+                (value) {
+                  _updateTypography(() => AppState.lyricsUseThemeFont = value);
+                },
+                onReset: AppState.lyricsUseThemeFont
+                    ? null
+                    : () {
+                        _updateTypography(
+                          () => AppState.lyricsUseThemeFont = true,
+                        );
+                        _finishTypographyChange();
+                      },
+              ),
             _buildOptionalSetting(
-              visible: !AppState.lyricsUseThemeFont,
+              visible: !AppState.lyricsUseThemeFont && !AppState.isNothingStyle,
               child: _buildDropdownRow<String>(
                 SettingsLabels.lyricsFont,
                 null,

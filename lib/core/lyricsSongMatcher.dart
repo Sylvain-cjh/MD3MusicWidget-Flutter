@@ -41,11 +41,34 @@ final class LyricsSongMatcher {
   static bool artistsMatch(String wanted, Iterable<String> actual) {
     if (_unknown(wanted)) return true;
     final expected = _artists([wanted]), candidates = _artists(actual);
-    return candidates.isNotEmpty &&
-        (expected.isNotEmpty &&
-                (candidates.containsAll(expected) ||
-                    expected.containsAll(candidates)) ||
-            compact(wanted) == compact(actual.join('')));
+    if (candidates.isEmpty || expected.isEmpty) return false;
+    if (candidates.containsAll(expected) || expected.containsAll(candidates)) {
+      return true;
+    }
+    if (compact(wanted) == compact(actual.join(''))) return true;
+    
+    
+    
+    
+    
+    for (final e in expected) {
+      for (final c in candidates) {
+        if (e == c || _sharedRun(e, c) >= 4) return true;
+      }
+    }
+    return false;
+  }
+
+  
+  static int _sharedRun(String a, String b) {
+    var best = 0;
+    for (var i = 0; i < a.length; i++) {
+      for (var len = best + 1; i + len <= a.length; len++) {
+        if (!b.contains(a.substring(i, i + len))) break;
+        best = len;
+      }
+    }
+    return best;
   }
 
   static String _baseTitle(String title) => title

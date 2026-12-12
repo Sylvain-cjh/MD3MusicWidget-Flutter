@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'core/appState.dart';
+import 'core/appUiStyle.dart';
 import 'core/fontCredits.dart';
 import 'core/widgetDiagnostics.dart';
 import 'ui/playerView.dart';
@@ -27,6 +28,9 @@ Future<void> main() async {
     size: Size(AppState.playerWidth, AppState.baseWindowHeight),
     minimumSize: Size.zero,
     center: true,
+    
+    
+    
     backgroundColor: Colors.transparent,
     skipTaskbar: true,
     alwaysOnTop: AppState.isAlwaysOnTop,
@@ -92,11 +96,85 @@ class MusicWidgetApp extends StatelessWidget {
               viewport: viewport!,
               child: child ?? const SizedBox.shrink(),
             ),
-      home: PlayerView(
-        windowReady: windowReady,
-        startPlatformServices:
-            !WidgetDiagnostics.enabled || WidgetDiagnostics.liveCapture,
+      home: _StartupEntrance(
+        ready: windowReady,
+        child: PlayerView(
+          windowReady: windowReady,
+          startPlatformServices:
+              !WidgetDiagnostics.enabled || WidgetDiagnostics.liveCapture,
+        ),
       ),
     );
+  }
+}
+
+
+
+
+
+
+
+class _StartupEntrance extends StatefulWidget {
+  const _StartupEntrance({required this.ready, required this.child});
+
+  final Future<void> ready;
+  final Widget child;
+
+  @override
+  State<_StartupEntrance> createState() => _StartupEntranceState();
+}
+
+class _StartupEntranceState extends State<_StartupEntrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: NothingMotion.surface,
+  );
+
+  late final Animation<double> _reveal = CurvedAnimation(
+    parent: _controller,
+    curve: NothingMotion.enter,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_play());
+  }
+
+  Future<void> _play() async {
+    
+    
+    try {
+      await widget.ready;
+    } catch (_) {
+      
+    }
+    if (!mounted) return;
+    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
+      _controller.value = 1;
+      return;
+    }
+    _controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    
+    
+    
+    
+    
+    
+    final scale = AppState.isNothingStyle
+        ? Tween<double>(begin: 0.985, end: 1).animate(_reveal)
+        : const AlwaysStoppedAnimation<double>(1);
+    return ScaleTransition(scale: scale, child: widget.child);
   }
 }

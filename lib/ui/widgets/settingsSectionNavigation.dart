@@ -233,7 +233,7 @@ class _SettingsSectionNavigationState extends State<SettingsSectionNavigation>
         final compact =
             width < 450 ||
             slotWidth < MediaQuery.textScalerOf(context).scale(78);
-        final height = compact ? 56.0 : 48.0;
+        final height = compact ? 56.0 : 52.0;
         const inset = SmoothSurfaceCorners.navigationInset;
         final radius = SettingsControlShape.borderFor(
           widget.shape,
@@ -695,13 +695,16 @@ class _SettingsSectionNavigationState extends State<SettingsSectionNavigation>
   }) {
     final styles = Theme.of(context).textTheme;
     final glyph = showGlyph
-        ? Icon(destination.icon, size: 17)
-        : const SizedBox.square(dimension: 17);
+        ? Icon(destination.icon, size: 18)
+        : const SizedBox.square(dimension: 18);
     Widget label = Text(
       destination.label,
       maxLines: compact ? null : 1,
       overflow: compact ? null : TextOverflow.ellipsis,
-      style: compact ? styles.labelSmall : styles.labelMedium,
+      style: styles.labelMedium?.copyWith(
+        fontWeight: FontWeight.w500,
+        height: 1.15,
+      ),
     );
     if (!showLabel) {
       
@@ -711,9 +714,12 @@ class _SettingsSectionNavigationState extends State<SettingsSectionNavigation>
         child: RichText(
           text: TextSpan(
             text: destination.label,
-            style: DefaultTextStyle.of(
-              context,
-            ).style.merge(compact ? styles.labelSmall : styles.labelMedium),
+            style: DefaultTextStyle.of(context).style.merge(
+              styles.labelMedium?.copyWith(
+                fontWeight: FontWeight.w500,
+                height: 1.15,
+              ),
+            ),
           ),
           textScaler: MediaQuery.textScalerOf(context),
           maxLines: compact ? null : 1,
@@ -737,7 +743,7 @@ class _SettingsSectionNavigationState extends State<SettingsSectionNavigation>
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 glyph,
-                const SizedBox(width: 5),
+                const SizedBox(width: 6),
                 Flexible(child: label),
               ],
             ),

@@ -69,7 +69,7 @@ class _Md3AnchoredSelectState<T> extends State<Md3AnchoredSelect<T>> {
     final ink = chip ? scheme.onPrimaryContainer : scheme.onSurface;
     return (
       radius: chip
-          ? BorderRadius.circular(widget.height * .62)
+          ? BorderRadius.circular(widget.height / 2)
           : SmoothSurfaceCorners.control,
       fill: widget.enabled || chip
           ? (chip ? scheme.primaryContainer : scheme.surfaceContainerHighest)
@@ -160,7 +160,7 @@ class _Md3AnchoredSelectState<T> extends State<Md3AnchoredSelect<T>> {
           key: _anchorKey,
           color: face.fill,
           shape: SmoothSurfaceCorners.shape(face.radius),
-          clipBehavior: Clip.antiAlias,
+          clipBehavior: Clip.antiAliasWithSaveLayer,
           child: InkWell(
             onTap: widget.enabled ? _openMenu : null,
             overlayColor: WidgetStateProperty.resolveWith((states) {
@@ -362,7 +362,9 @@ class _Md3SelectRoute<T> extends PopupRoute<T> {
           final double minCenter = topInset + rowHalfExtent;
           final double maxCenter =
               viewport.height - _screenPadding - rowHalfExtent;
-          final double selectedCenter = alignEnd && minCenter <= maxCenter
+          
+          
+          final double selectedCenter = minCenter <= maxCenter
               ? anchorRect.center.dy.clamp(minCenter, maxCenter)
               : anchorRect.center.dy;
           final double visibleAbove = math.min(

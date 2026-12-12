@@ -99,17 +99,19 @@ extension _SettingsPlaybackSection on _SettingsPanelState {
           ],
         ),
       ),
-      _buildDivider(),
-      _buildDropdownRow<CoverTransitionStyle>(
-        SettingsLabels.coverTransition,
-        SettingsDescriptions.coverTransition,
-        AppState.coverTransitionStyle,
-        (value) {
-          _updateState(() => AppState.coverTransitionStyle = value);
-          widget.onVisualChanged();
-        },
-        _coverTransitionEntries(),
-      ),
+      if (!AppState.isNothingStyle) ...[
+        _buildDivider(),
+        _buildDropdownRow<CoverTransitionStyle>(
+          SettingsLabels.coverTransition,
+          SettingsDescriptions.coverTransition,
+          AppState.coverTransitionStyle,
+          (value) {
+            _updateState(() => AppState.coverTransitionStyle = value);
+            widget.onVisualChanged();
+          },
+          _coverTransitionEntries(),
+        ),
+      ],
       _buildDivider(),
       _buildSwitchRow(
         SettingsLabels.coverVolumeEnabled,
@@ -148,21 +150,23 @@ extension _SettingsPlaybackSection on _SettingsPanelState {
           widget.onLayoutChanged();
         },
       ),
-      _buildDivider(),
-      if (MediaCapability.supports(
-        AppState.mediaCapabilities,
-        MediaCapability.timeline,
-      ))
-        _buildDropdownRow<MD3ProgressStyle>(
-          SettingsLabels.progressStyle,
-          null,
-          AppState.progressStyle,
-          (val) {
-            _updateState(() => AppState.progressStyle = val);
-            widget.onVisualChanged();
-          },
-          _progressStyleEntries(),
-        ),
+      if (!AppState.isNothingStyle) ...[
+        _buildDivider(),
+        if (MediaCapability.supports(
+          AppState.mediaCapabilities,
+          MediaCapability.timeline,
+        ))
+          _buildDropdownRow<MD3ProgressStyle>(
+            SettingsLabels.progressStyle,
+            null,
+            AppState.progressStyle,
+            (val) {
+              _updateState(() => AppState.progressStyle = val);
+              widget.onVisualChanged();
+            },
+            _progressStyleEntries(),
+          ),
+      ],
       if (MediaCapability.supports(
         AppState.mediaCapabilities,
         MediaCapability.timeline,
@@ -185,7 +189,9 @@ extension _SettingsPlaybackSection on _SettingsPanelState {
       ))
         _buildDivider(),
       _buildOptionalSetting(
-        visible: AppState.showPlaybackControls,
+        
+        
+        visible: AppState.showPlaybackControls && !AppState.isNothingStyle,
         child: Column(
           children: [
             _buildDropdownRow<MD3Shape>(

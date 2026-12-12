@@ -152,6 +152,7 @@ class _AppSettings {
           ? Brightness.dark
           : Brightness.light;
       if (snapshot != null) {
+        AppState.uiStyle = AppUiStyle.fromStorage(snapshot['uiStyle']);
         AppState.themeVariant = _enumFromName(
           DynamicSchemeVariant.values,
           snapshot['themeVariant'],
@@ -162,6 +163,15 @@ class _AppSettings {
             : true;
         AppState.enableNavigationGlass =
             snapshot['enableNavigationGlass'] == true;
+        if (snapshot['navigationGlassTier'] != null) {
+          AppState.navigationGlassTier = _enumFromName(
+            NavigationGlassTier.values,
+            snapshot['navigationGlassTier'],
+            AppState.enableNavigationGlass
+                ? NavigationGlassTier.standard
+                : NavigationGlassTier.off,
+          );
+        }
         AppState.glowMode = _enumFromName(
           GlowMode.values,
           snapshot['glowMode'],
@@ -222,6 +232,11 @@ class _AppSettings {
           snapshot['lyricsProviderChoice'],
           LyricsProviderChoice.lrclib,
         );
+        AppState.lyricsPresentation = _enumFromName(
+          LyricsPresentation.values,
+          snapshot['lyricsPresentation'],
+          LyricsPresentation.line,
+        );
         AppState.lyricsTransitionStyle = _enumFromName(
           LyricsTransitionStyle.values,
           snapshot['lyricsTransitionStyle'],
@@ -266,6 +281,12 @@ class _AppSettings {
             ? snapshot['showPlaybackControls'] as bool
             : true;
         AppState.showHomeAudioOutput = snapshot['showHomeAudioOutput'] != false;
+        AppState.nothingCoverSpin = snapshot['nothingCoverSpin'] == true;
+        AppState.nothingProgressStyle = _enumFromName(
+          NothingProgressStyle.values,
+          snapshot['nothingProgressStyle'],
+          NothingProgressStyle.segmented,
+        );
         AppState.trackTextAnimationsEnabled =
             snapshot['trackTextAnimationsEnabled'] is bool
             ? snapshot['trackTextAnimationsEnabled'] as bool
@@ -519,11 +540,19 @@ class _AppSettings {
         await AppState.setCacheDirectory('', persist: false, migrate: false);
       }
       AppState.refreshQueue(force: true);
+      if (AppState.isNothingStyle) {
+        
+        
+        AppState.currentScheme = NothingTokens.colorScheme(
+          AppState.themeBrightness,
+        );
+      }
       await _restoreCustomFonts();
     } catch (_) {}
   }
 
   static void _loadLegacySettings(SharedPreferences p) {
+    AppState.uiStyle = AppUiStyle.fromStorage(p.getString('uiStyle'));
     AppState.themeVariant = _enumFromIndex(
       DynamicSchemeVariant.values,
       p.getInt('themeVariant'),
@@ -583,6 +612,11 @@ class _AppSettings {
       p.getInt('lyricsProviderChoice'),
       LyricsProviderChoice.lrclib,
     );
+    AppState.lyricsPresentation = _enumFromIndex(
+      LyricsPresentation.values,
+      p.getInt('lyricsPresentation'),
+      LyricsPresentation.line,
+    );
     AppState.lyricsTransitionStyle = _enumFromIndex(
       LyricsTransitionStyle.values,
       p.getInt('lyricsTransitionStyle'),
@@ -621,6 +655,12 @@ class _AppSettings {
     );
     AppState.showPlaybackControls = p.getBool('showPlaybackControls') ?? true;
     AppState.showHomeAudioOutput = p.getBool('showHomeAudioOutput') ?? true;
+    AppState.nothingCoverSpin = p.getBool('nothingCoverSpin') ?? false;
+    AppState.nothingProgressStyle = _enumFromIndex(
+      NothingProgressStyle.values,
+      p.getInt('nothingProgressStyle'),
+      NothingProgressStyle.segmented,
+    );
     AppState.trackTextAnimationsEnabled =
         p.getBool('trackTextAnimationsEnabled') ?? true;
     AppState.trackTextTransitionStyle = _enumFromIndex(
@@ -710,10 +750,12 @@ class _AppSettings {
 
   static Map<String, Object> _captureSettingsSnapshot() => <String, Object>{
     'customFontPaths': List<String>.from(AppState.customFontPaths),
+    'uiStyle': AppState.uiStyle.storageName,
     'themeIsDark': AppState.themeBrightness == Brightness.dark,
     'themeVariant': AppState.themeVariant.name,
     'enableGlow': AppState.enableGlow,
     'enableNavigationGlass': AppState.enableNavigationGlass,
+    'navigationGlassTier': AppState.navigationGlassTier.name,
     'glowMode': AppState.glowMode.name,
     'glowCustom': AppState.glowCustom,
     'glowBlur': AppState.glowBlur,
@@ -746,6 +788,7 @@ class _AppSettings {
     'lyricsWeightValue': AppState.lyricsWeightValue,
     'lyricsFontSize': AppState.lyricsFontSize,
     'lyricsProviderChoice': AppState.lyricsProviderChoice.name,
+    'lyricsPresentation': AppState.lyricsPresentation.name,
     'lyricsTransitionStyle': AppState.lyricsTransitionStyle.name,
     'lyricsAnimationsLinked': AppState.lyricsAnimationsLinked,
     'lyricsExitTransitionStyle': AppState.lyricsExitTransitionStyle.name,
@@ -762,6 +805,8 @@ class _AppSettings {
     'coverTransitionStyle': AppState.coverTransitionStyle.name,
     'showPlaybackControls': AppState.showPlaybackControls,
     'showHomeAudioOutput': AppState.showHomeAudioOutput,
+    'nothingCoverSpin': AppState.nothingCoverSpin,
+    'nothingProgressStyle': AppState.nothingProgressStyle.name,
     'trackTextAnimationsEnabled': AppState.trackTextAnimationsEnabled,
     'trackTextTransitionStyle': AppState.trackTextTransitionStyle.name,
     'trackTextAnimationsLinked': AppState.trackTextAnimationsLinked,

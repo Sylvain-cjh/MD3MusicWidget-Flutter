@@ -4,7 +4,7 @@ import '../../core/appState.dart';
 
 class LyricsVisualMotion {
   static const duration = Duration(milliseconds: 200);
-  static const reservedExtent = 64.0;
+  static double get reservedExtent => AppState.lyricsReservedExtent;
   final AnimationController animation;
   bool collapsed;
   LyricsVisualMotion({required TickerProvider vsync, required this.collapsed})

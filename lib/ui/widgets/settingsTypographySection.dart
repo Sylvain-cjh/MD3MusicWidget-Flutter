@@ -6,48 +6,60 @@ extension _SettingsTypographySection on _SettingsPanelState {
     title: SettingsLabels.typographyGroup,
     icon: Icons.text_fields_rounded,
     children: [
-      _buildDropdownRow<String>(
-        SettingsLabels.globalFont,
-        SettingsDescriptions.globalFont,
-        AppState.currentFontFamily,
-        (val) {
-          _updateState(() => AppState.currentFontFamily = val);
-          widget.onVisualChanged();
-        },
-        AppState.loadedSystemFonts
-            .map(
-              (fontName) => DropdownMenuEntry<String>(
-                value: fontName,
-                label: fontName == AppState.defaultFontFamily
-                    ? SettingsLabels.systemDefaultFont
-                    : fontName,
-              ),
-            )
-            .toList(),
-        actionButton: IconButton(
-          tooltip: "导入本地 .ttf 字体文件",
-          icon: Icon(
-            Icons.add_circle_outline_rounded,
-            color: AppState.currentScheme.primary,
+      if (AppState.isNothingStyle) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+          child: Text(
+            SettingsDescriptions.nothingTypographyNote,
+            style: _settingSubtitleStyle(),
           ),
-          onPressed: () async {
-            final bool success = await AppState.importCustomFont();
-            if (success) {
-              _updateState(() {});
-              widget.onVisualChanged();
-            }
-          },
         ),
-        onReset: AppState.currentFontFamily == AppState.defaultFontFamily
-            ? null
-            : () {
-                _updateTypography(
-                  () => AppState.currentFontFamily = AppState.defaultFontFamily,
-                );
-                _finishTypographyChange();
+        _buildDivider(),
+      ],
+      if (!AppState.isNothingStyle)
+        _buildDropdownRow<String>(
+          SettingsLabels.globalFont,
+          SettingsDescriptions.globalFont,
+          AppState.currentFontFamily,
+          (val) {
+            _updateState(() => AppState.currentFontFamily = val);
+            widget.onVisualChanged();
+          },
+          AppState.loadedSystemFonts
+              .map(
+                (fontName) => DropdownMenuEntry<String>(
+                  value: fontName,
+                  label: fontName == AppState.defaultFontFamily
+                      ? SettingsLabels.systemDefaultFont
+                      : fontName,
+                ),
+              )
+              .toList(),
+          actionButton: IconButton(
+            tooltip: "导入本地 .ttf 字体文件",
+            icon: Icon(
+              Icons.add_circle_outline_rounded,
+              color: AppState.currentScheme.primary,
+            ),
+            onPressed: () async {
+              final bool success = await AppState.importCustomFont();
+              if (success) {
+                _updateState(() {});
                 widget.onVisualChanged();
-              },
-      ),
+              }
+            },
+          ),
+          onReset: AppState.currentFontFamily == AppState.defaultFontFamily
+              ? null
+              : () {
+                  _updateTypography(
+                    () =>
+                        AppState.currentFontFamily = AppState.defaultFontFamily,
+                  );
+                  _finishTypographyChange();
+                  widget.onVisualChanged();
+                },
+        ),
       _buildDivider(),
       _buildContinuousSliderRow(
         title: SettingsLabels.titleWeight,

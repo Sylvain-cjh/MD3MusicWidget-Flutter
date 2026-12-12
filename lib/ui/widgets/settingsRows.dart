@@ -7,8 +7,60 @@ extension _SettingsRows on _SettingsPanelState {
     required IconData icon,
     required List<Widget> children,
   }) {
+    if (AppState.isNothingStyle) {
+      final scheme = AppState.currentScheme;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildStaggeredEntry(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(2, 2, 2, 8),
+                child: Row(
+                  children: [
+                    Text(
+                      (_nothingGroupSlot++).toString().padLeft(2, '0'),
+                      style: NothingTokens.mono(
+                        const TextStyle(),
+                        fontSize: NothingTokens.labelSize,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          fontFamily: NothingTokens.displayFont,
+                          fontFamilyFallback: NothingTokens.fontFallback,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Container(height: 1, color: scheme.outline.withValues(alpha: 0.55)),
+            
+            
+            
+            for (final child in children)
+              if (child is SizedBox && child.height == 2)
+                child
+              else
+                _buildStaggeredEntry(child),
+          ],
+        ),
+      );
+    }
     final textTheme = Theme.of(context).textTheme;
-    final bool headingOverArtwork = AppState.enableGlow;
+    final bool headingOverArtwork =
+        AppState.enableGlow && !AppState.isNothingStyle;
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
       child: Column(
@@ -93,7 +145,27 @@ extension _SettingsRows on _SettingsPanelState {
     );
   }
 
-  Widget _buildDivider() => const SizedBox(height: 2);
+  
+  
+  Widget _settingHeaderBlock(
+    String title,
+    String? subtitle, {
+    bool disabled = false,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(title, style: _settingTitleStyle(disabled: disabled)),
+      if (subtitle != null && subtitle.isNotEmpty)
+        Text(subtitle, style: _settingSubtitleStyle(disabled: disabled)),
+    ],
+  );
+  Widget _buildDivider() => AppState.isNothingStyle
+      ? Container(
+          height: 1,
+          margin: const EdgeInsets.symmetric(horizontal: 18),
+          color: AppState.currentScheme.outlineVariant,
+        )
+      : const SizedBox(height: 2);
 
   Widget _buildContinuousSliderRow({
     required String title,
@@ -134,41 +206,68 @@ extension _SettingsRows on _SettingsPanelState {
                 suffix: inputSuffix,
                 onChanged: onChanged,
                 onChangeEnd: onChangeEnd ?? _finishTypographyChange,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: AppState.currentScheme.primary,
-                ),
+                style: AppState.isNothingStyle
+                    ? NothingTokens.mono(
+                        const TextStyle(),
+                        fontSize: NothingTokens.captionSize,
+                        color: AppState.currentScheme.onSurface,
+                      )
+                    : Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: AppState.currentScheme.primary,
+                      ),
               ),
-              SizedBox(
-                width: 48,
-                height: 48,
-                child: (value - resetValue).abs() > 0.001
-                    ? IconButton(
+              if (AppState.isNothingStyle)
+                (value - resetValue).abs() > 0.001
+                    ? _nothingResetLink(
                         key: ValueKey('reset_${title}_slider'),
-                        tooltip: '重置$title',
-                        icon: const Icon(Icons.restart_alt_rounded),
-                        visualDensity: VisualDensity.compact,
                         onPressed: () {
                           onChanged(resetValue);
                           (onChangeEnd ?? _finishTypographyChange)();
                         },
                       )
-                    : null,
-              ),
+                    : const SizedBox.shrink()
+              else
+                SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: (value - resetValue).abs() > 0.001
+                      ? IconButton(
+                          key: ValueKey('reset_${title}_slider'),
+                          tooltip: '重置$title',
+                          icon: const Icon(Icons.restart_alt_rounded),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () {
+                            onChanged(resetValue);
+                            (onChangeEnd ?? _finishTypographyChange)();
+                          },
+                        )
+                      : null,
+                ),
             ],
           ),
           if (subtitle.isNotEmpty)
             Text(subtitle, style: _settingSubtitleStyle()),
-          JellySlider(
-            sliderKey: sliderKey,
-            value: displayedValue,
-            min: min,
-            max: max,
-            divisions: divisions,
-            label: valueLabel(displayedValue),
-            semanticFormatterCallback: valueLabel,
-            onChanged: onChanged,
-            onChangeEnd: (_) => (onChangeEnd ?? _finishTypographyChange)(),
-          ),
+          if (AppState.isNothingStyle)
+            _nothingSlider(
+              sliderKey: sliderKey,
+              value: displayedValue,
+              min: min,
+              max: max,
+              onChanged: onChanged,
+              onChangeEnd: onChangeEnd ?? _finishTypographyChange,
+            )
+          else
+            JellySlider(
+              sliderKey: sliderKey,
+              value: displayedValue,
+              min: min,
+              max: max,
+              divisions: divisions,
+              label: valueLabel(displayedValue),
+              semanticFormatterCallback: valueLabel,
+              onChanged: onChanged,
+              onChangeEnd: (_) => (onChangeEnd ?? _finishTypographyChange)(),
+            ),
         ],
       ),
     );
@@ -234,6 +333,19 @@ extension _SettingsRows on _SettingsPanelState {
   }
 
   TextStyle _settingTitleStyle({bool disabled = false}) {
+    if (AppState.isNothingStyle) {
+      return TextStyle(
+        fontFamily: NothingTokens.displayFont,
+        fontFamilyFallback: NothingTokens.fontFallback,
+        fontSize: NothingTokens.bodySmSize,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0.1,
+        height: 1.3,
+        color: AppState.currentScheme.onSurface.withValues(
+          alpha: disabled ? 0.38 : 1.0,
+        ),
+      );
+    }
     return (Theme.of(context).textTheme.bodyLarge ?? const TextStyle())
         .copyWith(
           color: AppState.currentScheme.onSurface.withValues(
@@ -247,6 +359,18 @@ extension _SettingsRows on _SettingsPanelState {
   }
 
   TextStyle _settingSubtitleStyle({bool disabled = false}) {
+    if (AppState.isNothingStyle) {
+      return TextStyle(
+        fontFamily: NothingTokens.displayFont,
+        fontFamilyFallback: NothingTokens.fontFallback,
+        fontSize: NothingTokens.captionSize,
+        height: 1.4,
+        letterSpacing: 0,
+        color: AppState.currentScheme.onSurfaceVariant.withValues(
+          alpha: disabled ? 0.38 : 1.0,
+        ),
+      );
+    }
     return (Theme.of(context).textTheme.bodySmall ?? const TextStyle())
         .copyWith(
           color: AppState.currentScheme.onSurfaceVariant.withValues(
@@ -275,7 +399,10 @@ extension _SettingsRows on _SettingsPanelState {
           double.infinity,
         );
         final bool stacked =
-            fullWidth || AppState.isVertical || constraints.maxWidth < 520;
+            fullWidth ||
+            AppState.isNothingStyle ||
+            AppState.isVertical ||
+            constraints.maxWidth < 520;
         final Widget? resetButton = onReset == null
             ? null
             : IconButton(
@@ -289,21 +416,21 @@ extension _SettingsRows on _SettingsPanelState {
         final double controlWidth = stacked
             ? (availableWidth - actionWidth).clamp(0.0, double.infinity)
             : (availableWidth * 0.44).clamp(180.0, 300.0);
-        final Widget titleBlock = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: _settingTitleStyle()),
-            if (subtitle != null && subtitle.isNotEmpty)
-              Text(subtitle, style: _settingSubtitleStyle()),
-          ],
-        );
-        final Widget control = Md3AnchoredSelect<T>(
-          key: ValueKey<String>('dropdown_${T.toString()}_$current'),
-          value: current,
-          width: controlWidth,
-          entries: items,
-          onSelected: onChanged,
-        );
+        final Widget titleBlock = _settingHeaderBlock(title, subtitle);
+        final Widget control = AppState.isNothingStyle
+            ? _NothingSelect<T>(
+                key: ValueKey<String>('nothing_dropdown_${T.toString()}'),
+                value: current,
+                entries: items,
+                onSelected: onChanged,
+              )
+            : Md3AnchoredSelect<T>(
+                key: ValueKey<String>('dropdown_${T.toString()}_$current'),
+                value: current,
+                width: controlWidth,
+                entries: items,
+                onSelected: onChanged,
+              );
 
         if (stacked) {
           return Padding(
@@ -360,31 +487,29 @@ extension _SettingsRows on _SettingsPanelState {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: _settingTitleStyle(disabled: disabled)),
-                if (subtitle != null && subtitle.isNotEmpty)
-                  Text(
-                    subtitle,
-                    style: _settingSubtitleStyle(disabled: disabled),
-                  ),
-              ],
-            ),
+            child: _settingHeaderBlock(title, subtitle, disabled: disabled),
           ),
           if (onReset != null)
-            IconButton(
-              key: ValueKey('reset_${title}_switch'),
-              tooltip: '重置$title',
-              icon: const Icon(Icons.restart_alt_rounded),
-              onPressed: onReset,
+            AppState.isNothingStyle
+                ? _nothingResetLink(
+                    key: ValueKey('reset_${title}_switch'),
+                    onPressed: onReset,
+                  )
+                : IconButton(
+                    key: ValueKey('reset_${title}_switch'),
+                    tooltip: '重置$title',
+                    icon: const Icon(Icons.restart_alt_rounded),
+                    onPressed: onReset,
+                  ),
+          if (AppState.isNothingStyle)
+            _nothingSwitch(value: value, onChanged: disabled ? null : onChanged)
+          else
+            LiquidSettingsSwitch(
+              value: value,
+              onChanged: disabled ? null : onChanged,
+              useGlass: AppState.navigationGlassActive,
+              scheme: AppState.currentScheme,
             ),
-          LiquidSettingsSwitch(
-            value: value,
-            onChanged: disabled ? null : onChanged,
-            useGlass: AppState.enableNavigationGlass,
-            scheme: AppState.currentScheme,
-          ),
         ],
       ),
     );
@@ -398,54 +523,57 @@ extension _SettingsRows on _SettingsPanelState {
     ValueChanged<T> onSelected, {
     bool disabled = false,
   }) {
-    final Widget titleBlock = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: _settingTitleStyle(disabled: disabled)),
-        if (subtitle != null && subtitle.isNotEmpty)
-          Text(subtitle, style: _settingSubtitleStyle(disabled: disabled)),
-      ],
+    final Widget titleBlock = _settingHeaderBlock(
+      title,
+      subtitle,
+      disabled: disabled,
     );
 
-    final Widget control = IgnorePointer(
-      ignoring: disabled,
-      child: Opacity(
-        opacity: disabled ? 0.4 : 1.0,
-        child: SegmentedButton<T>(
-          segments: segments,
-          selected: <T>{current},
-          onSelectionChanged: (Set<T> newSelection) =>
-              onSelected(newSelection.first),
-          style: ButtonStyle(
-            animationDuration: const Duration(milliseconds: 300),
-            visualDensity: VisualDensity.compact,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            side: const WidgetStatePropertyAll(BorderSide.none),
-            shape: WidgetStatePropertyAll(
-              SmoothSurfaceCorners.shape(SmoothSurfaceCorners.control),
-            ),
-            backgroundColor: WidgetStateProperty.resolveWith((states) {
-              return states.contains(WidgetState.selected)
-                  ? AppState.currentScheme.secondaryContainer
-                  : AppState.currentScheme.surfaceContainerHighest.withValues(
-                      alpha: 0.56,
-                    );
-            }),
-            foregroundColor: WidgetStateProperty.resolveWith((states) {
-              return states.contains(WidgetState.selected)
-                  ? AppState.currentScheme.onSecondaryContainer
-                  : AppState.currentScheme.onSurfaceVariant;
-            }),
-            textStyle: WidgetStatePropertyAll(
-              Theme.of(context).textTheme.labelLarge?.copyWith(
-                fontFamilyFallback: AppState.textFontFallback,
-                fontWeight: FontWeight.w500,
+    final Widget control = AppState.isNothingStyle
+        ? _nothingSegmented<T>(
+            segments,
+            current,
+            onSelected,
+            disabled: disabled,
+          )
+        : IgnorePointer(
+            ignoring: disabled,
+            child: Opacity(
+              opacity: disabled ? 0.4 : 1.0,
+              child: SegmentedButton<T>(
+                segments: segments,
+                selected: <T>{current},
+                onSelectionChanged: (Set<T> newSelection) =>
+                    onSelected(newSelection.first),
+                style: ButtonStyle(
+                  animationDuration: const Duration(milliseconds: 300),
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  side: const WidgetStatePropertyAll(BorderSide.none),
+                  shape: WidgetStatePropertyAll(
+                    SmoothSurfaceCorners.shape(SmoothSurfaceCorners.control),
+                  ),
+                  backgroundColor: WidgetStateProperty.resolveWith((states) {
+                    return states.contains(WidgetState.selected)
+                        ? AppState.currentScheme.secondaryContainer
+                        : AppState.currentScheme.surfaceContainerHighest
+                              .withValues(alpha: 0.56);
+                  }),
+                  foregroundColor: WidgetStateProperty.resolveWith((states) {
+                    return states.contains(WidgetState.selected)
+                        ? AppState.currentScheme.onSecondaryContainer
+                        : AppState.currentScheme.onSurfaceVariant;
+                  }),
+                  textStyle: WidgetStatePropertyAll(
+                    Theme.of(context).textTheme.labelLarge?.copyWith(
+                      fontFamilyFallback: AppState.textFontFallback,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-      ),
-    );
+          );
 
     
     
