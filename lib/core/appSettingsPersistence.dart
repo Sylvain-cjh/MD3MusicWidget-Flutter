@@ -13,6 +13,41 @@ class _AppSettings {
     return values[index];
   }
 
+  static void _readOffsets(Object? raw) {
+    AppState.lyricOffsetByTrack.clear();
+    if (raw is! Map) return;
+    for (final entry in raw.entries) {
+      final value = entry.value;
+      if (value is num) {
+        AppState.lyricOffsetByTrack[entry.key.toString()] = value.toDouble();
+      }
+    }
+  }
+
+  static void _readBindings(Object? raw) {
+    AppState.lyricBinding.clear();
+    if (raw is! Map) return;
+    for (final entry in raw.entries) {
+      if (entry.value is String) {
+        AppState.lyricBinding[entry.key.toString()] = entry.value as String;
+      }
+    }
+  }
+
+  static void _readScenes(Object? raw) {
+    AppState.customScenes.clear();
+    if (raw is! Map) return;
+    for (final entry in raw.entries) {
+      final value = entry.value;
+      if (value is Map) {
+        AppState.customScenes[entry.key.toString()] = {
+          for (final item in value.entries)
+            item.key.toString(): item.value as Object,
+        };
+      }
+    }
+  }
+
   static T _enumFromName<T extends Enum>(
     List<T> values,
     Object? name,
@@ -282,6 +317,25 @@ class _AppSettings {
             : true;
         AppState.showHomeAudioOutput = snapshot['showHomeAudioOutput'] != false;
         AppState.nothingCoverSpin = snapshot['nothingCoverSpin'] == true;
+        AppState.nothingCoverStyle = _enumFromName(
+          NothingCoverStyle.values,
+          snapshot['nothingCoverStyle'],
+          NothingCoverStyle.halftone,
+        );
+        AppState.liveMode = snapshot['liveMode'] == true;
+        AppState.showLyricTranslation = snapshot['showLyricTranslation'] != false;
+        AppState.lyricLetterRise = snapshot['lyricLetterRise'] != false;
+        AppState.showLyricRoman = snapshot['showLyricRoman'] == true;
+        AppState.lyricTrackOffsetEnabled =
+            snapshot['lyricTrackOffsetEnabled'] == true;
+        AppState.showPlaybackDiagnostics =
+            snapshot['showPlaybackDiagnostics'] == true;
+        if (snapshot['scenePresetName'] is String) {
+          AppState.scenePresetName = snapshot['scenePresetName'] as String;
+        }
+        _readOffsets(snapshot['lyricOffsetByTrack']);
+        _readBindings(snapshot['lyricBinding']);
+        _readScenes(snapshot['customScenes']);
         AppState.nothingProgressStyle = _enumFromName(
           NothingProgressStyle.values,
           snapshot['nothingProgressStyle'],
@@ -656,6 +710,20 @@ class _AppSettings {
     AppState.showPlaybackControls = p.getBool('showPlaybackControls') ?? true;
     AppState.showHomeAudioOutput = p.getBool('showHomeAudioOutput') ?? true;
     AppState.nothingCoverSpin = p.getBool('nothingCoverSpin') ?? false;
+    AppState.nothingCoverStyle = _enumFromName(
+      NothingCoverStyle.values,
+      p.getString('nothingCoverStyle'),
+      NothingCoverStyle.halftone,
+    );
+    AppState.liveMode = p.getBool('liveMode') ?? false;
+    AppState.showLyricTranslation = p.getBool('showLyricTranslation') ?? true;
+    AppState.lyricLetterRise = p.getBool('lyricLetterRise') ?? true;
+    AppState.showLyricRoman = p.getBool('showLyricRoman') ?? false;
+    AppState.lyricTrackOffsetEnabled =
+        p.getBool('lyricTrackOffsetEnabled') ?? false;
+    AppState.showPlaybackDiagnostics =
+        p.getBool('showPlaybackDiagnostics') ?? false;
+    AppState.scenePresetName = p.getString('scenePresetName') ?? '桌面日常';
     AppState.nothingProgressStyle = _enumFromIndex(
       NothingProgressStyle.values,
       p.getInt('nothingProgressStyle'),
@@ -806,6 +874,17 @@ class _AppSettings {
     'showPlaybackControls': AppState.showPlaybackControls,
     'showHomeAudioOutput': AppState.showHomeAudioOutput,
     'nothingCoverSpin': AppState.nothingCoverSpin,
+    'nothingCoverStyle': AppState.nothingCoverStyle.name,
+    'liveMode': AppState.liveMode,
+    'showLyricTranslation': AppState.showLyricTranslation,
+    'lyricLetterRise': AppState.lyricLetterRise,
+    'showLyricRoman': AppState.showLyricRoman,
+    'lyricTrackOffsetEnabled': AppState.lyricTrackOffsetEnabled,
+    'showPlaybackDiagnostics': AppState.showPlaybackDiagnostics,
+    'scenePresetName': AppState.scenePresetName,
+    'lyricOffsetByTrack': AppState.lyricOffsetByTrack,
+    'lyricBinding': AppState.lyricBinding,
+    'customScenes': AppState.customScenes,
     'nothingProgressStyle': AppState.nothingProgressStyle.name,
     'trackTextAnimationsEnabled': AppState.trackTextAnimationsEnabled,
     'trackTextTransitionStyle': AppState.trackTextTransitionStyle.name,

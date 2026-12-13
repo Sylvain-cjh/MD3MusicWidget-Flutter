@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' show PointMode;
 import 'package:flutter/material.dart';
 import '../../core/appState.dart';
+import '../playbackFeedbackController.dart';
 import '../../core/mediaProvider.dart';
 import 'playbackControlButton.dart';
 import 'playbackPauseShade.dart';
@@ -55,19 +56,18 @@ class _ContinuousTrackControlsState extends State<ContinuousTrackControls> {
   late bool _hasTimeline;
   late bool _hasOutputChip;
   Timer? _timelineHideTimer;
-  Timer? _playbackIntentTimer;
-  bool? _pendingPlaying;
-  bool _playbackIntentAccepted = false;
-  int _playbackIntentSerial = 0;
-  String? _pendingPlaybackContext;
+  final _playback = PlaybackFeedbackController();
 
-  void _updatePlaybackFeedback(VoidCallback change) => setState(change);
+  void _onPlaybackIntentFrame() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void initState() {
     super.initState();
     _hasTimeline = _timelineAvailable;
     _hasOutputChip = AudioOutputChip.isAvailable(AppState.audioOutputs);
+    _playback.addListener(_onPlaybackIntent);
     AppState.audioOutputs.addListener(_handleOutputAvailability);
     AppState.playbackRevision.addListener(_handlePlaybackFeedback);
     AppState.typographyRevision.addListener(_handleTypographyChanged);
@@ -113,7 +113,8 @@ class _ContinuousTrackControlsState extends State<ContinuousTrackControls> {
   @override
   void dispose() {
     _timelineHideTimer?.cancel();
-    _playbackIntentTimer?.cancel();
+    _playback.removeListener(_onPlaybackIntent);
+    _playback.dispose();
     AppState.audioOutputs.removeListener(_handleOutputAvailability);
     AppState.playbackRevision.removeListener(_handlePlaybackFeedback);
     AppState.typographyRevision.removeListener(_handleTypographyChanged);
@@ -362,21 +363,24 @@ class _ContinuousTrackControlsState extends State<ContinuousTrackControls> {
         ? Colors.white.withValues(alpha: 0.78)
         : AppState.currentScheme.onSurfaceVariant;
     final bool isV = widget.isVertical;
-    final bool showOutputChip = AppState.showHomeAudioOutput && _hasOutputChip;
+    final bool showOutputChip =
+        AppState.showHomeAudioOutput && !AppState.liveMode && _hasOutputChip;
+    final bool controlsOn =
+        AppState.showPlaybackControls && !AppState.liveMode;
     final bool canPrevious =
-        AppState.showPlaybackControls &&
+        controlsOn &&
         MediaCapability.supports(
           AppState.mediaCapabilities,
           MediaCapability.previous,
         );
     final bool canPlayPause =
-        AppState.showPlaybackControls &&
+        controlsOn &&
         MediaCapability.supports(
           AppState.mediaCapabilities,
           MediaCapability.playPause,
         );
     final bool canNext =
-        AppState.showPlaybackControls &&
+        controlsOn &&
         MediaCapability.supports(
           AppState.mediaCapabilities,
           MediaCapability.next,

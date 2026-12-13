@@ -265,6 +265,27 @@ class _MorphPositionedState extends State<MorphPositioned>
             clearCoverHeader: widget.clearCoverHeader,
           )
         : Rect.lerp(_begin, _end, p)!;
+    
+    
+    
+    if (_shared && _end.width > 1 && _end.height > 1) {
+      return Positioned(
+        left: _current.left,
+        top: _current.top,
+        width: _current.width,
+        height: _current.height,
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minWidth: _end.width,
+            maxWidth: _end.width,
+            minHeight: _end.height,
+            maxHeight: _end.height,
+            child: widget.child,
+          ),
+        ),
+      );
+    }
     return Positioned(
       left: _current.left,
       top: _current.top,

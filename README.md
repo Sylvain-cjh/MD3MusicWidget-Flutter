@@ -9,128 +9,99 @@
 
 <h1>MD3 Music Widget</h1>
 
-<p><strong>把正在听的歌，留在桌面或直播画面里。</strong><br/>不换播放器，也不挡住你正在做的事。</p>
+<p><strong>让桌面跟着封面换色，或只留黑白和一点红。</strong></p>
 
-[![版本 2.0.0](https://img.shields.io/badge/version-2.0.0-74549D?style=flat-square)](CHANGELOG.md)
-[![Windows x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-507765?style=flat-square)](#开始使用)
-[![Flutter](https://img.shields.io/badge/UI-Flutter-74549D?style=flat-square&logo=flutter&logoColor=white)](#工作原理)
-[![内置音乐采集](https://img.shields.io/badge/capture-SMTC%20%2B%20WASAPI-507765?style=flat-square)](docs/native_capture.md)
+[![2.1.0](https://img.shields.io/badge/version-2.1.0-d76662?style=flat-square)](CHANGELOG.md)
+[![Personal use only](https://img.shields.io/badge/license-Personal_Use_Only-426766?style=flat-square)](LICENSE)
+[![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-426766?style=flat-square)](#开始使用)
 
-[**下载**](#下载与版本选择) · [功能演示](#功能演示) · [开始使用](#开始使用) · [常见问题](#常见问题)
-
-<img src="docs/media/readme-hero.svg" width="860" alt="紫色和薄荷绿的唱片、进度条与频谱插画" />
+[下载已发布版本](https://github.com/Sylvain-cjh/MD3MusicWidget-Flutter/releases)　·　[选版本](#选版本)　·　[看演示](#功能演示)　·　[常见问题](#常见问题)
 
 </div>
 
----
+<p align="center">
+  <a href="docs/media/pppp-sweep.gif"><img src="docs/media/pppp-sweep.png" width="540" alt="Material ↔ Nothing · 界面切换" /></a><br/>
+  <sub>▶ 点击查看 Material ↔ Nothing 界面切换</sub>
+</p>
 
-音乐照常在 QQ 音乐、网易云或你习惯的播放器里播放。挂件负责把封面、歌词和真实频谱放到你想要的位置。
+**MD3 Music Widget** 是一款 Windows 桌面音乐挂件。继续用 QQ 音乐、网易云音乐或其他支持系统媒体控制的播放器听歌，挂件会显示当前曲目、封面、歌词和频谱。你也可以在封面上滚动调节音量，或从右上角切换输出设备。
 
-## 下载与版本选择
 
-**第一次用，建议先选无模型版。** 它保留封面、歌词、频谱、性能监视器和普通 3D 悬浮效果。只有想让封面里的主体和背景产生不同深度的视差时，才需要分层模型。
 
-| 2.0.0 套件 | 适合谁 |
+## 选版本
+
+| 下载文件夹 | 包含什么 |
 | --- | --- |
-| **无分层模型版** · `Without-Layer-Models` | 想看歌曲、封面、歌词、频谱，或给直播做展示。 |
-| **有分层模型版** · `With-Layer-Models` | 想让封面主体与背景有不同景深；需要兼容核显。 |
+| `Without-Layer-Models` | 推荐先用这版。两套界面、歌词、点阵封面、频谱和性能监视都能用。 |
+| `With-Layer-Models` | 在上面这些功能之外，使用兼容的核显为封面主体和背景生成不同景深的视差。详见 [模型说明](docs/layer_models.md)。 |
 
-两种版本都有 `Setup.exe` 安装包和 `Portable.zip` 免安装包，任选其一即可。源码 ZIP 不用于直接运行。已发布的附件见 [GitHub 发行页](https://github.com/Sylvain-cjh/MD3MusicWidget-Flutter/releases)。
-
-2.0.0 的有模型版沿用上一版的正式模型，本次不单独发行 cover-layers。需要模型请选有模型版，详见 [分层模型说明](docs/layer_models.md)。
-
-> [!IMPORTANT]
-> 主程序要求 **Windows 10 2004（Build 19041）或更新版本，包括 Windows 11，x64**。播放器需要开启系统媒体控制，挂件才能读取正在播放的信息。指定进程频谱和可选分层另有系统或硬件要求。
-
-## 功能演示
-
-<p align="center">
-  <a href="docs/media/demo-playback.png"><img src="docs/media/demo-playback.png" width="432" alt="播放、歌词与频谱演示" /></a>
-</p>
-
-<p align="center"><sub>播放 · 歌词 · 频谱与性能监视</sub></p>
-
-<p align="center">
-  <a href="docs/media/demo-output.png"><img src="docs/media/demo-output.png" width="432" alt="输出设备与音量演示" /></a>
-</p>
-
-<p align="center"><sub>输出设备与音量</sub></p>
-
-<p align="center">
-  <a href="docs/media/demo-layout.png"><img src="docs/media/demo-layout.png" width="856" alt="横竖布局切换演示" /></a>
-</p>
-
-<p align="center"><sub>横竖布局切换</sub></p>
-
-<p align="center">
-  <a href="docs/media/demo-settings.png"><img src="docs/media/demo-settings.png" width="408" alt="偏好设置分页演示" /></a>
-</p>
-
-<p align="center"><sub>偏好设置</sub></p>
-
-<p align="center"><a href="docs/media/player-horizontal.png">横版截图</a> · <a href="docs/media/player-vertical.png">竖版截图</a> · <a href="docs/media/audio-devices.png">输出设备截图</a> · <a href="docs/media/settings.png">设置截图</a> · <a href="docs/media/README.md">素材与演示说明</a></p>
-
-## 这次更新
-
-- **设备面板从原位展开。** 宽度先打开，设备列表再铺开；设备名与音量行分段交接，收回时回到同一枚胶囊。
-- **窗口与设置动效重新调校。** 横竖切换、设置展开和右键菜单使用无回弹的非线性过渡，按各自的距离和用途调整节奏。
-- **歌词来源只留标识。** QQ 音乐、网易云、LRCLIB 等不再显示独立底牌，标识随深浅主题调整。
-
-## 界面中的其他功能
-
-- **外观 → 液态玻璃。** 导航滑块会弯折它后面的画面，开关不按住也有玻璃质感。喜欢原来的 MD3 样式，关掉就好。
-- **关于 → 检查更新。** 看当前版本、跳到项目源码或查正式发行。检查由你手动触发，不会自动下载。
-- **关于 → 开源许可。** 可以按组件搜索，再展开看许可内容。
-- **「浮拍」图标有深浅两版。** 「关于」页随挂件主题换色，Windows 托盘随任务栏换色。
-
-[查看本版完整更新记录](CHANGELOG.md)
-
-## 核心功能
-
-| | 功能 | 用起来是什么样 |
-| --- | --- | --- |
-| 🎵 | **正在播放** | 歌名、歌手、封面和进度集中展示，可显示已播／总时长；文字按背景明暗自动反色。播放按钮可以整体隐藏。 |
-| 🎨 | **跟着封面换心情** | 动态取色、流光、渐变封面、左右光效与玻璃质感；深色模式关闭流光后，可选择 OLED 模式。 |
-| ↔️ | **横竖都合适** | 横版与竖版连续切换，提供 82%、100%、122% 和锁定宽高比的自由缩放；竖版不保留右侧附加封面。 |
-| 〰️ | **真实音乐频谱** | 柱状、镜像和平滑波形可选，粗细连续调节，柱数可自动适应或手动设为 1–128 根。不用随机动画冒充音频。 |
-| 📝 | **歌词与消散** | 支持 QQ、网易云、AMLL、LRCLIB 和本地歌词；有真实逐字时间时，可选高亮或唱完后烟雾消散，进出场也可分别设置。 |
-| ⏭️ | **恰好出现的下一首** | 从本地或 QQ／网易云公开歌单推算，在歌曲临近结束时出现，不常驻、不留空白占位。它不是播放器实际队列。 |
-| 📈 | **顺便看看电脑状态** | FPS、CPU、GPU、内存独立开关；FPS 面向选择的游戏／程序，其余为整机指标。只开一两项时显示趋势波形。 |
-| 🔤 | **自己的字体与节奏** | 内置 MiSans VF，歌词可独立设字体、字重和字号；数值支持连续滑动、双击输入和重置，并适配系统减少动画设置。 |
-
-更多可调项目和具体行为见 [外观、动画与缓存](docs/customization.md)。
+每个文件夹里选一种：想安装到电脑上就选 **Setup.exe**，想放在自己的目录里就选 **Portable.zip**。GitHub Source 是程序源码，不能直接运行。
 
 ## 开始使用
 
-1. **打开挂件。** 运行 Setup 安装，或完整解压 Portable ZIP 后运行主程序。免安装版不要只复制 EXE；请保留同目录下的数据、资源与运行文件。
-2. **先让播放器播一首歌。** 在 QQ 音乐、网易云音乐等播放器中开启系统媒体控制。挂件默认自动跟随系统媒体会话；有多个播放器时，可以在设置里固定采集程序。
-3. **右键打开设置。** 想用作直播展示，可关闭播放控件，再按需开启歌词、频谱、下一首预告或鼠标穿透。开启穿透后，点击托盘图标可恢复交互。
+1. 在 **Windows 10 2004（Build 19041）或更新版本的 x64 系统**上安装，或完整解压免安装包，运行 `music_widget_flutter.exe`。不要把 EXE 单独移走。
+2. 在播放器中开启系统媒体控制，播放一首歌。默认自动跟随当前播放器，不需要另开 MusicFetcher。
+3. 右键打开设置。在「外观」选择 Material 或 Nothing，在「歌词」选择单行或三行居中。直播时可以打开「Live 模式」，隐藏播放键、设备名和性能读数。
 
-> [!NOTE]
-> 默认音乐采集已经内置，**不用另开 MusicFetcher，也不用为音乐采集安装 .NET**。FPS 监视器使用的 PresentMon 仍随程序提供。
+> 发行使用自签名证书，Windows 可能提示未知发布者。程序不会自动将证书加入系统信任。
 
-挂件里的三个来源可以分别选择：
+## 功能演示
 
-| 设置 | 决定什么 |
+点击预览图，单独播放对应的 GIF。
+
+<p align="center">
+  <a href="docs/media/pppp-lyrics.gif"><img src="docs/media/pppp-lyrics.png" width="478" alt="三行居中 · 逐字上浮" /></a><br/>
+  <sub>▶ 三行居中 · 逐字上浮</sub>
+</p>
+
+<p align="center">
+  <a href="docs/media/pppp-covers.gif"><img src="docs/media/pppp-covers.png" width="478" alt="原始封面 · 彩色半调 · 单色半调 · 双色印刷" /></a><br/>
+  <sub>▶ 原始封面 · 彩色半调 · 单色半调 · 双色印刷</sub>
+</p>
+
+<p align="center">
+  <a href="docs/media/pppp-spin.gif"><img src="docs/media/pppp-spin.png" width="478" alt="封面自转 · 暂停回正 · 恢复播放" /></a><br/>
+  <sub>▶ 封面自转 · 暂停回正 · 恢复播放</sub>
+</p>
+
+<p align="center">
+  <a href="docs/media/pppp-scenes.gif"><img src="docs/media/pppp-scenes.png" width="478" alt="场景预设 · 桌面日常 / 直播 / 极简 / 游戏" /></a><br/>
+  <sub>▶ 场景预设 · 桌面日常 / 直播 / 极简 / 游戏</sub>
+</p>
+
+<p align="center">
+  <a href="docs/media/pppp-monitor.gif"><img src="docs/media/pppp-monitor.png" width="478" alt="Nothing · CPU 与 GPU 读数" /></a><br/>
+  <sub>▶ Nothing · CPU 与 GPU 读数</sub>
+</p>
+
+<p align="center"><a href="docs/media/README.md">《PPPP》曲绘与演示素材说明</a></p>
+
+## 把挂件调成你喜欢的样子
+
+| 想做什么 | 在哪里调 |
 | --- | --- |
-| **采集程序** | 从哪个播放器读取正在播放的歌、封面和进度。 |
-| **歌词来源** | 到哪里找这首歌的歌词，不需要与播放器是同一家。 |
-| **歌单来源** | 从哪个本地歌单或 QQ／网易云公开歌单推算下一首，不会读取播放器的私人队列。 |
+| 跟随封面换色 | 「外观」选 Material，调整背景渐隐、流光和液态玻璃。 |
+| 保留原图或换成点阵 | 「外观」选 Nothing，再选封面样式。自转和进度条样式可以分别设置。 |
+| 给直播留出画面 | 在「外观」开启「Live 模式」，或用场景预设切换布局。先保存当前场景，以后可用「自定义」找回来。 |
+| 只修正一首歌的歌词 | 「歌词」开启单曲歌词偏移，正值提前，负值延后。双击数值可直接输入秒数。 |
+| 记住这首歌的歌词来源 | 找到合适的来源后，开启「绑定当前歌词」。记住的是提供商，不是某一版歌词文件。 |
+| 查看采集情况 | 「外观」打开播放诊断，查看曲名、歌词状态和实际歌词来源。 |
+| 看下一首 | 配置本地歌单或 QQ／网易云公开歌单。预告根据歌单顺序推算，无法读取播放器的私人队列。 |
 
-> [!WARNING]
-> 发行文件使用自签名证书，Windows 仍可能提示未知发布者；这不等同于公共受信任签名。程序不会自动把证书加入系统信任。
+### 三个来源，可以分开选
+
+**采集程序**决定正在听什么，**歌词来源**决定去哪里找词，**歌单来源**决定按什么顺序预告下一首。比如，可以用 QQ 音乐播放、从网易云匹配歌词，再从本地歌单推算下一首。
+
+## 这版改了什么
+
+- 切换 Material 和 Nothing 时，用一道斜向扫过的边缘交接画面。横竖切换时只淡出旧背景，保留前景的连续变化。
+- 长句歌词复用排版和字形位置。没有逐字时间时，不再为逐字着色持续刷新。
+- Nothing 使用原图时跳过点阵计算；使用点阵时复用最近的采样结果。切回 Material 时再准备背景。
+- 两套界面共用播放反馈逻辑，快速连按时忽略过期的命令结果。
+
+[本版更新记录](CHANGELOG.md)
 
 ## 工作原理
-
-应用由 **Flutter 界面、进程内 Windows 媒体／音频采集，以及可选 GPU 分层模块**组成。
-
-### 一首歌怎么走到屏幕上
-
-| 输入 | 挂件拿到什么 | 画面上看到什么 |
-| --- | --- | --- |
-| 播放器的 Windows 媒体会话 | 曲目、封面、状态和时间线 | 标题、进度、主题颜色 |
-| 真实音频输出 | 各频段的能量 | 随音乐变化的波形或频谱柱 |
-| 歌词源与所选歌单 | 歌词时间轴、可用的后续曲目 | 当前歌词、临近结束的下一首提示 |
 
 - **歌曲信息与控制**：后台 C++/WinRT 读取系统媒体会话，传递标题、封面、状态与时间线，并发送播放命令。不启动外置音乐采集进程，不监听旧采集端口。
 - **频谱**：WASAPI 回环采集音频，进程内 DSP 生成频段数据。关闭频谱会释放对应采集；指定来源只接受精确匹配。
@@ -195,10 +166,15 @@ flutter build windows --release
 
 ## 许可与致谢
 
-应用目前未附带开源许可证，在明确授权前默认保留所有权利。源码可查看不等于整款应用已采用 MIT 等开源许可。
+**Copyright © 2026 J3.H** · [个人使用许可](LICENSE) · [权利与水印说明](NOTICE)
+
+项目源码可见，仅限个人非商业使用。个人学习、修改并按许可无偿分享。**机构禁止使用**，包括公司、工作室、公会、MCN、学校及非营利组织；不得以个人名义替机构使用。
+
+**个人直播例外：** 你可以在自己独立运营的直播、回放和切片里展示挂件，并获得广告、打赏、订阅、平台分成或赞助收入。此例外不包括销售软件、付费代装、商业集成或代运营，也不授予音乐、歌词或曲绘的传播权。官方发行版内含固定的 J3.H 署名水印，不包含用户或设备标识。GitHub 源码包不含水印模块及作者开关。
 
 - PresentMon：独立 MIT 许可证，来源及许可见 `third_party/presentmon/`。
 - QQ／网易云主题图标：来自 Lawnicons 社区图标库，Apache-2.0 许可，原 SVG、许可证与来源见 `assets/brand/lawnicons/`。不代表 Google 官方品牌图标或品牌方授权。
+- Space Grotesk、Space Mono 和 Doto：字体许可见 `assets/fonts/` 下对应的 OFL 文件。
 - MiSans VF：已随应用内置，说明见 [MiSans 使用通知](assets/fonts/MiSans-NOTICE.txt) 与 [官方协议](https://hyperos.mi.com/font/zh/download/)。
 - 模型、DirectML、ONNX Runtime 与其他依赖：保留各自随附的完整许可和来源，第三方许可不适用于整个应用。
 

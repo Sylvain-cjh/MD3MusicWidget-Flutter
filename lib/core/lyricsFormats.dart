@@ -58,11 +58,37 @@ LyricsDocument _orderedLyrics(
       final order = a.$2.startMs.compareTo(b.$2.startMs);
       return order == 0 ? a.$1.compareTo(b.$1) : order;
     });
-  return LyricsDocument(
-    lines: [for (final entry in entries) entry.$2],
-    title: title,
-    artist: artist,
-  );
+  final merged = <LyricLine>[];
+  for (final entry in entries) {
+    final line = entry.$2;
+    if (merged.isNotEmpty &&
+        merged.last.startMs == line.startMs &&
+        line.text.trim().isNotEmpty) {
+      final previous = merged.removeLast();
+      merged.add(
+        previous.translation == null
+            ? LyricLine(
+                previous.startMs,
+                previous.text,
+                endMs: previous.endMs ?? line.endMs,
+                words: previous.words,
+                translation: line.text,
+                roman: previous.roman,
+              )
+            : LyricLine(
+                previous.startMs,
+                previous.text,
+                endMs: previous.endMs,
+                words: previous.words,
+                translation: previous.translation,
+                roman: previous.roman ?? line.text,
+              ),
+      );
+      continue;
+    }
+    merged.add(line);
+  }
+  return LyricsDocument(lines: merged, title: title, artist: artist);
 }
 
 LyricsDocument _parseEnhancedLrc(String source) {
@@ -333,6 +359,8 @@ LyricsDocument _parseTtml(String source) {
     end ??= duration == null ? null : start + duration;
     final words = <LyricWord>[];
     final buffer = StringBuffer();
+    final translation = StringBuffer();
+    final roman = StringBuffer();
     void read(XmlNode node) {
       if (node is XmlText) {
         if (node.value.trim().isEmpty &&
@@ -349,7 +377,14 @@ LyricsDocument _parseTtml(String source) {
               .firstOrNull
               ?.value ??
           '';
-      if (role.contains('translation') || role.contains('x-roman')) return;
+      if (role.contains('translation')) {
+        translation.write(node.innerText);
+        return;
+      }
+      if (role.contains('x-roman')) {
+        roman.write(node.innerText);
+        return;
+      }
       final wordStart = _lyricClock(node.getAttribute('begin'));
       var wordEnd = _lyricClock(node.getAttribute('end'));
       final wordDuration = _lyricClock(node.getAttribute('dur'));
@@ -377,12 +412,16 @@ LyricsDocument _parseTtml(String source) {
         words.every(
           (word) => word.startMs >= start && (end == null || word.endMs <= end),
         );
+    final translated = translation.toString().trim();
+    final romaji = roman.toString().trim();
     lines.add(
       LyricLine(
         start,
         text,
         endMs: end,
         words: valid ? List.unmodifiable(words) : const [],
+        translation: translated.isEmpty ? null : translated,
+        roman: romaji.isEmpty ? null : romaji,
       ),
     );
   }

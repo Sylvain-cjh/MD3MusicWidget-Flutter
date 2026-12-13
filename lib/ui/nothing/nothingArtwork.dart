@@ -30,13 +30,22 @@ class _NothingArtworkState extends State<_NothingArtwork>
   );
 
   bool _settling = false;
+  int _spinEpoch = 0;
 
   
   
   void _syncSpin({required bool spin, required bool reduceMotion}) {
     if (spin) {
-      _settling = false;
-      if (!_spin.isAnimating) _spin.repeat();
+      
+      
+      if (_settling) {
+        _spinEpoch++;
+        _settling = false;
+        _spin.stop();
+        _spin.repeat();
+      } else if (!_spin.isAnimating) {
+        _spin.repeat();
+      }
       return;
     }
     if (reduceMotion) {
@@ -45,21 +54,30 @@ class _NothingArtworkState extends State<_NothingArtwork>
       _spin.value = 0;
       return;
     }
-    if (_spin.value == 0) {
+    if (_spin.value == 0 || _spin.value == 1) {
       _settling = false;
       if (_spin.isAnimating) _spin.stop();
+      _spin.value = 0;
       return;
     }
     if (_settling) return;
     _settling = true;
+    final epoch = ++_spinEpoch;
     _spin.stop();
+    
+    
+    final target = _spin.value >= 0.5 ? 1.0 : 0.0;
     _spin
         .animateTo(
-          0,
+          target,
           duration: NothingMotion.content,
           curve: NothingMotion.curve,
         )
-        .whenCompleteOrCancel(() => _settling = false);
+        .whenCompleteOrCancel(() {
+          if (epoch != _spinEpoch) return;
+          if (_spin.value >= 1) _spin.value = 0;
+          _settling = false;
+        });
   }
 
   @override
@@ -91,8 +109,16 @@ class _NothingArtworkState extends State<_NothingArtwork>
     return _NothingArtFrame(
       hairline: widget.hairline,
       child: RepaintBoundary(
-        child: RotationTransition(
-          turns: _spin,
+        child: AnimatedBuilder(
+          animation: _spin,
+          builder: (context, child) {
+            final quarter = (_spin.value * math.pi * 2) % (math.pi / 2);
+            final scale = math.cos(quarter).abs() + math.sin(quarter).abs();
+            return Transform.scale(
+              scale: scale,
+              child: RotationTransition(turns: _spin, child: child),
+            );
+          },
           
           
           
@@ -112,6 +138,8 @@ class _NothingArtworkState extends State<_NothingArtwork>
                 provider: cover,
                 brightness: brightness,
                 inkColor: widget.ink,
+                accent: NothingTokens.accent,
+                style: AppState.nothingCoverStyle,
               ),
             ),
         ),

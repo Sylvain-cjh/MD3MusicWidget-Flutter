@@ -139,7 +139,9 @@ class AppState {
     unawaited(
       lyrics.setTrack(
         showLyrics ? currentPlatformTrack : null,
-        providerId: lyricsProviderChoice.name,
+        providerId:
+            lyricBinding[currentPlatformTrack?.contextIdentity] ??
+            lyricsProviderChoice.name,
         force: force,
         positionMs: lyricsPlaybackPositionMs,
       ),
@@ -609,8 +611,152 @@ class AppState {
   static LyricsHighlightStyle lyricsHighlightStyle = LyricsHighlightStyle.sweep;
   static double lyricsInactiveOpacity = .46;
   static double lyricsOffsetMs = 0;
-  static double get lyricsPlaybackPositionMs =>
-      estimatedPlaybackPositionMs + lyricsOffsetMs;
+  static double get lyricsPlaybackPositionMs {
+    final id = currentPlatformTrack?.contextIdentity;
+    final perTrack = !lyricTrackOffsetEnabled || id == null
+        ? 0.0
+        : (lyricOffsetByTrack[id] ?? 0);
+    return estimatedPlaybackPositionMs + lyricsOffsetMs + perTrack;
+  }
+
+  static void shiftCurrentLyricOffset(double deltaMs) {
+    final id = currentPlatformTrack?.contextIdentity;
+    if (id == null) return;
+    lyricOffsetByTrack[id] = (lyricOffsetByTrack[id] ?? 0) + deltaMs;
+  }
+
+  static void bindCurrentLyrics() {
+    final id = currentPlatformTrack?.contextIdentity;
+    final provider = lyrics.state.providerId;
+    if (id == null || provider.isEmpty) return;
+    lyricBinding[id] = provider;
+  }
+
+  static void unbindCurrentLyrics() {
+    final id = currentPlatformTrack?.contextIdentity;
+    if (id == null) return;
+    lyricBinding.remove(id);
+  }
+
+  static bool get currentLyricsBound {
+    final id = currentPlatformTrack?.contextIdentity;
+    if (id == null) return false;
+    return lyricBinding.containsKey(id);
+  }
+
+  static void applyScenePreset(String name) {
+    scenePresetName = name;
+    final saved = customScenes[name];
+    if (saved != null) {
+      _restoreScene(saved);
+      scenePresetName = name;
+      return;
+    }
+    switch (name) {
+      case '桌面日常':
+        uiStyle = AppUiStyle.material;
+        showPlaybackControls = true;
+        liveMode = false;
+        showPerformanceMonitor = false;
+        showLyrics = true;
+      case '游戏':
+        uiStyle = AppUiStyle.nothing;
+        showPerformanceMonitor = true;
+        showPlaybackControls = false;
+        liveMode = false;
+      case '直播':
+        liveMode = true;
+        showLyrics = true;
+        showPlaybackControls = false;
+        showPerformanceMonitor = false;
+        showHomeAudioOutput = false;
+        widgetLayout = WidgetLayout.horizontal;
+      case '沉浸听歌':
+        liveMode = false;
+        widgetLayout = WidgetLayout.vertical;
+        lyricsPresentation = LyricsPresentation.apple;
+        showLyrics = true;
+        showPlaybackControls = true;
+      case '极简':
+        uiStyle = AppUiStyle.nothing;
+        spectrumMode = SpectrumMode.off;
+        showPlaybackControls = false;
+        showLyrics = true;
+        lyricsPresentation = LyricsPresentation.line;
+      case '夜间':
+        themeBrightness = Brightness.dark;
+        enableOledTheme = true;
+        liveMode = false;
+    }
+  }
+
+  static void rememberScene(String name) {
+    customScenes[name] = {
+      'uiStyle': uiStyle.storageName,
+      'showLyrics': showLyrics,
+      'lyricsPresentation': lyricsPresentation.name,
+      'showPlaybackControls': showPlaybackControls,
+      'showPerformanceMonitor': showPerformanceMonitor,
+      'liveMode': liveMode,
+      'widgetLayout': widgetLayout.name,
+      'nothingCoverStyle': nothingCoverStyle.name,
+      'showHomeAudioOutput': showHomeAudioOutput,
+      'spectrumMode': spectrumMode.name,
+      'enableOledTheme': enableOledTheme,
+      'themeIsDark': themeBrightness == Brightness.dark,
+    };
+  }
+
+  static T _namedEnum<T extends Enum>(List<T> values, Object? name, T fallback) {
+    if (name is! String) return fallback;
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return fallback;
+  }
+
+  static void _restoreScene(Map<String, Object> saved) {
+    uiStyle = _namedEnum(AppUiStyle.values, saved['uiStyle'], uiStyle);
+    widgetLayout = _namedEnum(
+      WidgetLayout.values,
+      saved['widgetLayout'],
+      widgetLayout,
+    );
+    lyricsPresentation = _namedEnum(
+      LyricsPresentation.values,
+      saved['lyricsPresentation'],
+      lyricsPresentation,
+    );
+    nothingCoverStyle = _namedEnum(
+      NothingCoverStyle.values,
+      saved['nothingCoverStyle'],
+      nothingCoverStyle,
+    );
+    spectrumMode = _namedEnum(
+      SpectrumMode.values,
+      saved['spectrumMode'],
+      spectrumMode,
+    );
+    if (saved['showLyrics'] is bool) showLyrics = saved['showLyrics'] as bool;
+    if (saved['showPlaybackControls'] is bool) {
+      showPlaybackControls = saved['showPlaybackControls'] as bool;
+    }
+    if (saved['showPerformanceMonitor'] is bool) {
+      showPerformanceMonitor = saved['showPerformanceMonitor'] as bool;
+    }
+    if (saved['liveMode'] is bool) liveMode = saved['liveMode'] as bool;
+    if (saved['showHomeAudioOutput'] is bool) {
+      showHomeAudioOutput = saved['showHomeAudioOutput'] as bool;
+    }
+    if (saved['enableOledTheme'] is bool) {
+      enableOledTheme = saved['enableOledTheme'] as bool;
+    }
+    if (saved['themeIsDark'] is bool) {
+      themeBrightness = (saved['themeIsDark'] as bool)
+          ? Brightness.dark
+          : Brightness.light;
+    }
+  }
   static bool get lyricsPanelVisible =>
       showLyrics &&
       (!hideUnavailableLyrics ||
@@ -668,6 +814,20 @@ class AppState {
   
   
   static bool nothingCoverSpin = false;
+  static NothingCoverStyle nothingCoverStyle = NothingCoverStyle.halftone;
+  static bool liveMode = false;
+  static bool showLyricTranslation = true;
+
+  
+  
+  static bool lyricLetterRise = true;
+  static bool showLyricRoman = false;
+  static bool lyricTrackOffsetEnabled = false;
+  static bool showPlaybackDiagnostics = false;
+  static String scenePresetName = '桌面日常';
+  static final Map<String, double> lyricOffsetByTrack = {};
+  static final Map<String, String> lyricBinding = {};
+  static final Map<String, Map<String, Object>> customScenes = {};
 
   
   static NothingProgressStyle nothingProgressStyle =

@@ -74,7 +74,92 @@ extension _SettingsAppearanceSection on _SettingsPanelState {
           widget.onThemeChanged();
         },
       ),
+      _buildDivider(),
+      _buildSwitchRow(
+        SettingsLabels.liveMode,
+        SettingsDescriptions.liveMode,
+        AppState.liveMode,
+        (value) {
+          _updateState(() => AppState.liveMode = value);
+          widget.onLayoutChanged();
+        },
+      ),
+      _buildDivider(),
+      _buildDropdownRow<String>(
+        SettingsLabels.scenePreset,
+        SettingsDescriptions.scenePreset,
+        AppState.scenePresetName,
+        (value) {
+          if (value == '保存当前场景') {
+            AppState.rememberScene('自定义');
+            AppState.scenePresetName = '自定义';
+          } else {
+            AppState.applyScenePreset(value);
+          }
+          widget.onThemeChanged();
+          widget.onLayoutChanged();
+          unawaited(AppState.saveSettings());
+        },
+        const [
+          DropdownMenuEntry(value: '桌面日常', label: '桌面日常'),
+          DropdownMenuEntry(value: '游戏', label: '游戏'),
+          DropdownMenuEntry(value: '直播', label: '直播'),
+          DropdownMenuEntry(value: '沉浸听歌', label: '沉浸听歌'),
+          DropdownMenuEntry(value: '极简', label: '极简'),
+          DropdownMenuEntry(value: '夜间', label: '夜间'),
+          DropdownMenuEntry(value: '保存当前场景', label: SettingsLabels.sceneSave),
+          DropdownMenuEntry(value: '自定义', label: '自定义'),
+        ],
+      ),
+      _buildDivider(),
+      _buildSwitchRow(
+        SettingsLabels.showPlaybackDiagnostics,
+        SettingsDescriptions.playbackDiagnostics,
+        AppState.showPlaybackDiagnostics,
+        (value) {
+          _updateState(() => AppState.showPlaybackDiagnostics = value);
+          widget.onVisualChanged();
+        },
+      ),
+      if (AppState.showPlaybackDiagnostics)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          child: Text(
+            '${AppState.currentPlatformTrack?.title ?? '无歌曲'} · '
+            '${AppState.lyrics.state.status.name} · '
+            '${AppState.lyrics.state.providerId.isEmpty ? '无歌词来源' : AppState.lyrics.state.providerId}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
       if (AppState.isNothingStyle) ...[
+        _buildDivider(),
+        _buildDropdownRow<NothingCoverStyle>(
+          SettingsLabels.nothingCoverStyle,
+          SettingsDescriptions.nothingCoverStyle,
+          AppState.nothingCoverStyle,
+          (value) {
+            _updateState(() => AppState.nothingCoverStyle = value);
+            widget.onVisualChanged();
+          },
+          const [
+            DropdownMenuEntry(
+              value: NothingCoverStyle.halftone,
+              label: SettingsLabels.nothingCoverHalftone,
+            ),
+            DropdownMenuEntry(
+              value: NothingCoverStyle.original,
+              label: SettingsLabels.nothingCoverOriginal,
+            ),
+            DropdownMenuEntry(
+              value: NothingCoverStyle.mono,
+              label: SettingsLabels.nothingCoverMono,
+            ),
+            DropdownMenuEntry(
+              value: NothingCoverStyle.duotone,
+              label: SettingsLabels.nothingCoverDuotone,
+            ),
+          ],
+        ),
         _buildDivider(),
         _buildSwitchRow(
           SettingsLabels.nothingCoverSpin,
@@ -332,10 +417,29 @@ extension _SettingsAppearanceSection on _SettingsPanelState {
         MediaCapability.spectrum,
       ))
         _buildDivider(),
-      if (MediaCapability.supports(
-        AppState.mediaCapabilities,
-        MediaCapability.spectrum,
-      ))
+      if (AppState.isNothingStyle &&
+          MediaCapability.supports(
+            AppState.mediaCapabilities,
+            MediaCapability.spectrum,
+          ))
+        _buildSwitchRow(
+          SettingsLabels.spectrum,
+          SettingsDescriptions.spectrum,
+          AppState.spectrumMode != SpectrumMode.off,
+          (value) {
+            _updateState(
+              () => AppState.spectrumMode = value
+                  ? SpectrumMode.bars
+                  : SpectrumMode.off,
+            );
+            widget.onLayoutChanged();
+          },
+        ),
+      if (!AppState.isNothingStyle &&
+          MediaCapability.supports(
+            AppState.mediaCapabilities,
+            MediaCapability.spectrum,
+          ))
         _buildDropdownRow<SpectrumMode>(
           SettingsLabels.spectrum,
           SettingsDescriptions.spectrum,
@@ -355,6 +459,7 @@ extension _SettingsAppearanceSection on _SettingsPanelState {
         ),
       _buildOptionalSetting(
         visible:
+            !AppState.isNothingStyle &&
             AppState.spectrumMode != SpectrumMode.off &&
             MediaCapability.supports(
               AppState.mediaCapabilities,
@@ -377,6 +482,7 @@ extension _SettingsAppearanceSection on _SettingsPanelState {
       ),
       _buildOptionalSetting(
         visible:
+            !AppState.isNothingStyle &&
             (AppState.spectrumMode == SpectrumMode.bars ||
                 AppState.spectrumMode == SpectrumMode.mirror) &&
             MediaCapability.supports(

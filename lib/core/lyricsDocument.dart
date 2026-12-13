@@ -19,9 +19,35 @@ final class LyricLine {
   final String text;
   final int? endMs;
   final List<LyricWord> words;
+  final String? translation;
+  final String? roman;
 
-  const LyricLine(this.startMs, this.text, {this.endMs, this.words = const []});
+  const LyricLine(
+    this.startMs,
+    this.text, {
+    this.endMs,
+    this.words = const [],
+    this.translation,
+    this.roman,
+  });
   bool get isWordTimed => words.isNotEmpty;
+}
+
+
+
+String? lyricCaption(
+  LyricLine? line, {
+  required bool roman,
+  required bool translation,
+}) {
+  if (line == null) return null;
+  final parts = <String>[
+    if (roman && (line.roman?.trim().isNotEmpty ?? false)) line.roman!.trim(),
+    if (translation && (line.translation?.trim().isNotEmpty ?? false))
+      line.translation!.trim(),
+  ];
+  if (parts.isEmpty) return null;
+  return parts.join('  ');
 }
 
 final class LyricsDocument {

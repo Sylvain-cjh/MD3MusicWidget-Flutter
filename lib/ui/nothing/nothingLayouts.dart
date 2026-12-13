@@ -21,7 +21,8 @@ class _NothingHorizontal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final controls = AppState.showPlaybackControls && _hasTrack;
+    final controls =
+        AppState.showPlaybackControls && !AppState.liveMode && _hasTrack;
     return LayoutBuilder(
       builder: (context, constraints) {
         final side = math.min(
@@ -70,6 +71,14 @@ class _NothingHorizontal extends StatelessWidget {
                     disabled: disabled,
                     spectrum: spectrumVisible,
                   ),
+                  if (AppState.performanceMonitorVisible && !AppState.liveMode)
+                    const SizedBox(
+                      height: 22,
+                      child: PerformanceMonitorPanel(
+                        bare: true,
+                        active: true,
+                      ),
+                    ),
                   const SizedBox(height: NothingTokens.spaceSm),
                   _NothingTitle(color: scheme.onSurface, vertical: false),
                   const SizedBox(height: 2),
@@ -146,7 +155,8 @@ class _NothingVertical extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final controls = AppState.showPlaybackControls && _hasTrack;
+    final controls =
+        AppState.showPlaybackControls && !AppState.liveMode && _hasTrack;
     
     
     
@@ -162,6 +172,11 @@ class _NothingVertical extends StatelessWidget {
           disabled: disabled,
           spectrum: spectrumVisible,
         ),
+        if (AppState.performanceMonitorVisible && !AppState.liveMode)
+          const SizedBox(
+            height: 22,
+            child: PerformanceMonitorPanel(bare: true, active: true),
+          ),
         const SizedBox(height: block),
         Expanded(
           child: LayoutBuilder(

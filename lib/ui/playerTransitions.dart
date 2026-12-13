@@ -7,14 +7,15 @@ extension _PlayerTransitions on _PlayerViewState {
       
       
       final bool nothing = AppState.isNothingStyle;
+      
+      
+      
       _layoutMotion.configure(
-        duration: nothing
-            ? const Duration(milliseconds: 420)
-            : MediaMotionTokens.orientation,
+        duration: const Duration(milliseconds: 460),
         curve: nothing
             ? NothingMotion.curve
-            : MediaMotionTokens.orientationCurve,
-        uniform: nothing,
+            : const Cubic(0.22, 1, 0.36, 1),
+        uniform: true,
       );
       final bounds = await _readWindowBounds();
       if (!mounted || !_isCurrentWindowTransition(serial)) return;
@@ -58,11 +59,13 @@ extension _PlayerTransitions on _PlayerViewState {
         design.height * _frameScale,
       );
       final stage = bounds.expandToInclude(target);
-      if (!reduced) {
+      if (!reduced && !nothing) {
         await DynamicBackground.prepareLayout(context, targetLayout);
         if (!_isCurrentWindowTransition(serial)) return;
       }
-      final snapshot = reduced
+      
+      
+      final snapshot = reduced || nothing
           ? null
           : await _captureLayoutBackdrop(source, bounds);
       if (!_isCurrentWindowTransition(serial)) {

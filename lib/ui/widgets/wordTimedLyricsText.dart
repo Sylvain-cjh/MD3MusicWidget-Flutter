@@ -50,6 +50,8 @@ class _WordTimedLyricsTextState extends State<WordTimedLyricsText>
   TextPainter? _base, _bright;
   LyricRowInk? _rowInk;
   List<List<TextBox>> _boxes = const [];
+  List<List<TextBox>> _letterBoxes = const [];
+  LyricLine? _letterLine;
   List<List<TextBox>>? _smokeBoxes;
   LyricLine? _smokeLine;
   LyricLine? _smokeSource;
@@ -199,6 +201,25 @@ class _WordTimedLyricsTextState extends State<WordTimedLyricsText>
           ),
         ),
       ],
+    ];
+    final letters = [
+      for (final word in widget.line.words) ...LyricsSmokeLetters.split(word),
+    ];
+    _letterLine = LyricLine(
+      widget.line.startMs,
+      widget.line.text,
+      endMs: widget.line.endMs,
+      words: letters,
+    );
+    var letterOffset = 0;
+    _letterBoxes = [
+      for (final word in letters)
+        _base!.getBoxesForSelection(
+          TextSelection(
+            baseOffset: letterOffset,
+            extentOffset: letterOffset += word.text.length,
+          ),
+        ),
     ];
     _paragraphSize = Size(width, _base!.height);
     debugLayoutPasses++;
@@ -356,8 +377,8 @@ class _WordTimedLyricsTextState extends State<WordTimedLyricsText>
                   painter: _WordLyricsPainter(
                     base: _base!,
                     bright: _bright!,
-                    line: widget.smokeEnabled ? _smokeLine! : widget.line,
-                    boxes: widget.smokeEnabled ? _smokeBoxes! : _boxes,
+                    line: widget.smokeEnabled ? _smokeLine! : _letterLine!,
+                    boxes: widget.smokeEnabled ? _smokeBoxes! : _letterBoxes,
                     rowInk: _rowInk,
                     position: () => _position,
                     effect: MediaQuery.disableAnimationsOf(context)

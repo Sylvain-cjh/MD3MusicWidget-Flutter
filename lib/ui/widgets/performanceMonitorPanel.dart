@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/systemPerformanceProvider.dart';
 import '../../core/performanceHistory.dart';
 import '../../core/appState.dart';
+import '../../core/appUiStyle.dart';
 import 'spectrumGlassSurface.dart';
 import 'pixelAlignedText.dart';
 import 'performanceTrend.dart';
@@ -14,6 +15,7 @@ class PerformanceMonitorPanel extends StatefulWidget {
   final Future<SystemPerformanceSample?> Function() readSample;
   final bool isVertical;
   final bool active;
+  final bool bare;
   final int? metricsMask;
 
   const PerformanceMonitorPanel({
@@ -21,6 +23,7 @@ class PerformanceMonitorPanel extends StatefulWidget {
     this.readSample = SystemPerformanceProvider.sample,
     this.isVertical = false,
     this.active = true,
+    this.bare = false,
     this.metricsMask,
   });
 
@@ -198,6 +201,19 @@ class _PerformanceMonitorPanelState extends State<PerformanceMonitorPanel>
         : widget.isVertical || metrics.length == 2
         ? '内存 ${reading.usedMemoryGiB.toStringAsFixed(1)}G'
         : '内存 ${reading.usedMemoryGiB.toStringAsFixed(1)}/${reading.totalMemoryGiB.toStringAsFixed(0)}G';
+    if (widget.bare) {
+      final line = metrics.map((metric) => _text(metric, memoryText)).join('  ');
+      return Text(
+        line,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: NothingTokens.mono(
+          const TextStyle(),
+          fontSize: NothingTokens.labelSize,
+          color: colors.onSurface,
+        ),
+      );
+    }
     return IgnorePointer(
       child: RepaintBoundary(
         child: SpectrumGlassSurface(

@@ -156,6 +156,7 @@ class _SettingsPanelState extends State<SettingsPanel>
   bool _cacheDirectoryChanging = false;
   String? _cacheDirectoryError;
   int _nothingGroupSlot = 0;
+  final _nothingSectionScroll = ScrollController();
 
   @override
   void initState() {
@@ -177,6 +178,7 @@ class _SettingsPanelState extends State<SettingsPanel>
     AppState.lyrics.removeListener(_handleWordTiming);
     _sourceRequestSerial++;
     _sectionEntryController.dispose();
+    _nothingSectionScroll.dispose();
     if (_typographySaveTimer?.isActive == true) _finishTypographyChange();
     if (_rightArtworkSaveTimer?.isActive == true) _finishRightArtworkChange();
     if (_cacheLimitSaveTimer?.isActive == true) _finishCacheLimitChange();
@@ -191,6 +193,12 @@ class _SettingsPanelState extends State<SettingsPanel>
 
   void _selectSection(_SettingsSection section) {
     if (_selectedSection == section) return;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    
+    
+    
+    if (!reduce) _sectionEntryController.value = 0;
+    if (_nothingSectionScroll.hasClients) _nothingSectionScroll.jumpTo(0);
     setState(() {
       if (AppState.isNothingStyle) {
         _sectionEntryDirection = 1;
@@ -202,7 +210,7 @@ class _SettingsPanelState extends State<SettingsPanel>
       }
       _selectedSection = section;
     });
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (reduce) {
       _sectionEntryController.value = 1;
     } else {
       _sectionEntryController.forward(from: 0);
@@ -245,7 +253,7 @@ class _SettingsPanelState extends State<SettingsPanel>
       
       
       final start = 0.5 * slot / (slot + 4);
-      final move = Interval(start, 1, curve: NothingMotion.curve);
+      final move = Interval(start, 1, curve: NothingMotion.enter);
       final travel = math.max(18.0, 36.0 - slot * 2.5);
       return AnimatedBuilder(
         animation: _sectionEntryController,
@@ -451,13 +459,14 @@ class _SettingsPanelState extends State<SettingsPanel>
       _buildWindowGroupSettings(),
     if (_selectedSection == _SettingsSection.appearance)
       _buildThemeGroupSettings(),
-    if (_selectedSection == _SettingsSection.appearance)
+    if (_selectedSection == _SettingsSection.appearance &&
+        !AppState.isNothingStyle)
       _buildBackgroundGroupSettings(),
     if (_selectedSection == _SettingsSection.appearance &&
         !AppState.isVertical &&
         !AppState.isNothingStyle)
       _buildRightCoverGroupSettings(),
-    if (_selectedSection == _SettingsSection.appearance)
+    if (_selectedSection == _SettingsSection.appearance && !AppState.liveMode)
       _buildPerformanceGroupSettings(),
     if (_selectedSection == _SettingsSection.appearance)
       _buildStorageGroupSettings(),

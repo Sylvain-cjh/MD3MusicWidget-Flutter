@@ -4,10 +4,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/appState.dart';
+import '../../core/appModels.dart';
 import '../../core/appUiStyle.dart';
 import '../../core/mediaProvider.dart';
 import '../widgets/musicLyricsPanel.dart';
 import '../widgets/smoothRoundedClip.dart';
+import '../widgets/performanceMonitorPanel.dart';
+import '../playbackFeedbackController.dart';
 import 'dotMatrixCover.dart';
 
 part 'nothingLayouts.dart';
@@ -43,25 +46,30 @@ class NothingPlayerSurface extends StatelessWidget {
     final disabled = scheme.outline;
     return Material(
       color: scheme.surface,
-      child: Padding(
-        padding: const EdgeInsets.all(NothingTokens.spaceMd),
-        child: isVertical
-            ? _NothingVertical(
-                scheme: scheme,
-                hairline: hairline,
-                secondary: secondary,
-                disabled: disabled,
-                spectrumVisible: spectrumVisible,
-                lyricsVisible: lyricsVisible,
-              )
-            : _NothingHorizontal(
-                scheme: scheme,
-                hairline: hairline,
-                secondary: secondary,
-                disabled: disabled,
-                spectrumVisible: spectrumVisible,
-                lyricsVisible: lyricsVisible,
-              ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(NothingTokens.spaceMd),
+            child: isVertical
+                ? _NothingVertical(
+                    scheme: scheme,
+                    hairline: hairline,
+                    secondary: secondary,
+                    disabled: disabled,
+                    spectrumVisible: spectrumVisible,
+                    lyricsVisible: lyricsVisible,
+                  )
+                : _NothingHorizontal(
+                    scheme: scheme,
+                    hairline: hairline,
+                    secondary: secondary,
+                    disabled: disabled,
+                    spectrumVisible: spectrumVisible,
+                    lyricsVisible: lyricsVisible,
+                  ),
+          ),
+        ],
       ),
     );
   }

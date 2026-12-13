@@ -14,7 +14,8 @@ extension _PlayerRendering on _PlayerViewState {
     double innerPlayerH = AppState.innerPlayerHeightOf(_displayLayout);
     double corePlayerH = AppState.corePlayerHeightOf(_displayLayout);
     bool spectrumVisible = AppState.spectrumMode != SpectrumMode.off;
-    bool performanceVisible = AppState.performanceMonitorVisible;
+    bool performanceVisible =
+        AppState.performanceMonitorVisible && !AppState.liveMode;
     bool spectrumRowVisible = spectrumVisible || performanceVisible;
     bool lyricsVisible = AppState.lyricsPanelVisible;
     bool lyricsOccupied = AppState.showLyrics;
@@ -146,15 +147,20 @@ extension _PlayerRendering on _PlayerViewState {
               
               
               
+              
               ? (isOpen ? NothingMotion.surface : NothingMotion.section)
               : (_settingsTransitionActive
-                    ? MediaMotionTokens.settingsDuration(isOpen)
+                    ? (isOpen
+                          ? MediaMotionTokens.settingsDisclosure
+                          : const Duration(milliseconds: 240))
                     : AppState.layoutSwitchDuration))
         : Duration.zero;
     final frameCurve = nothingSettingsMove
-        ? NothingMotion.curve
+        ? (isOpen ? NothingMotion.curve : NothingMotion.enter)
         : (_settingsTransitionActive
-              ? MediaMotionTokens.settingsSurfaceCurve
+              ? (isOpen
+                    ? MediaMotionTokens.settingsSurfaceCurve
+                    : const Cubic(0.22, 1, 0.32, 1))
               : AppState.layoutSwitchCurve);
     
     
@@ -299,7 +305,8 @@ extension _PlayerRendering on _PlayerViewState {
                       duration: slotDuration,
                       curve: AppState.layoutSwitchCurve,
                       left: playerHorizontalPadding,
-                      top: corePlayerH +
+                      top:
+                          corePlayerH +
                           (AppState.isNothingStyle
                               ? 0.0
                               : AppState.lyricsPanelExtentOf(_displayLayout)) +
@@ -308,31 +315,35 @@ extension _PlayerRendering on _PlayerViewState {
                       height: AppState.isNothingStyle
                           ? 0.0
                           : (spectrumRowVisible ? 48.0 : 0.0),
-                      child: AnimatedOpacity(
-                        duration: reduceMotion
-                            ? Duration.zero
-                            : const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        opacity: AppState.isNothingStyle || !spectrumRowVisible
-                            ? 0.0
-                            : 1.0,
-                        child: IgnorePointer(
-                          ignoring: !spectrumRowVisible,
-                          child: SpectrumPerformanceRow(
-                            spectrumMode: AppState.spectrumMode,
-                            isPlaying: AppState.isPlaying,
-                            showPerformance: performanceVisible,
-                            isVertical: isV,
-                          ),
-                        ),
-                      ),
+                      child: AppState.isNothingStyle
+                          ? const SizedBox.shrink()
+                          : AnimatedOpacity(
+                              duration: reduceMotion
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 220),
+                              curve: Curves.easeOutCubic,
+                              opacity:
+                                  AppState.isNothingStyle || !spectrumRowVisible
+                                  ? 0.0
+                                  : 1.0,
+                              child: IgnorePointer(
+                                ignoring: !spectrumRowVisible,
+                                child: SpectrumPerformanceRow(
+                                  spectrumMode: AppState.spectrumMode,
+                                  isPlaying: AppState.isPlaying,
+                                  showPerformance: performanceVisible,
+                                  isVertical: isV,
+                                ),
+                              ),
+                            ),
                     ),
                     MorphPositioned(
                       motion: _layoutMotion,
                       duration: slotDuration,
                       curve: AppState.layoutSwitchCurve,
                       left: playerHorizontalPadding,
-                      top: corePlayerH +
+                      top:
+                          corePlayerH +
                           (AppState.isNothingStyle
                               ? AppState.spectrumPanelExtentOf(_displayLayout)
                               : 0.0) +
@@ -341,52 +352,56 @@ extension _PlayerRendering on _PlayerViewState {
                       height: AppState.isNothingStyle
                           ? 0.0
                           : (lyricsOccupied ? AppState.lyricsStripHeight : 0.0),
-                      child: AnimatedBuilder(
-                        animation: _lyricsVisualMotion.animation,
-                        builder: (context, child) {
-                          final strip = AppState.lyricsStripHeight;
-                          return Align(
-                            alignment: Alignment.center,
-                            child: SizedBox(
-                              height: math.max(
-                                0.0,
-                                strip -
-                                    LyricsVisualMotion.reservedExtent *
-                                        _lyricsVisualMotion.animation.value,
-                              ),
-                              child: ClipRect(
-                                child: OverflowBox(
-                                  minHeight: strip,
-                                  maxHeight: strip,
-                                  alignment: Alignment.topCenter,
-                                  child: child,
+                      child: AppState.isNothingStyle
+                          ? const SizedBox.shrink()
+                          : AnimatedBuilder(
+                              animation: _lyricsVisualMotion.animation,
+                              builder: (context, child) {
+                                final strip = AppState.lyricsStripHeight;
+                                return Align(
+                                  alignment: Alignment.center,
+                                  child: SizedBox(
+                                    height: math.max(
+                                      0.0,
+                                      strip -
+                                          LyricsVisualMotion.reservedExtent *
+                                              _lyricsVisualMotion
+                                                  .animation
+                                                  .value,
+                                    ),
+                                    child: ClipRect(
+                                      child: OverflowBox(
+                                        minHeight: strip,
+                                        maxHeight: strip,
+                                        alignment: Alignment.topCenter,
+                                        child: child,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: IgnorePointer(
+                                ignoring: !lyricsVisible,
+                                child: AnimatedSwitcher(
+                                  duration: reduceMotion
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 200),
+                                  switchInCurve: Curves.easeOutCubic,
+                                  switchOutCurve: Curves.easeOutCubic,
+                                  layoutBuilder: (child, previous) => Stack(
+                                    fit: StackFit.expand,
+                                    children: [...previous, ?child],
+                                  ),
+                                  child: lyricsVisible
+                                      ? const MusicLyricsPanel(
+                                          key: ValueKey('visible_lyrics'),
+                                        )
+                                      : const SizedBox.shrink(
+                                          key: ValueKey('hidden_lyrics'),
+                                        ),
                                 ),
                               ),
                             ),
-                          );
-                        },
-                        child: IgnorePointer(
-                          ignoring: !lyricsVisible,
-                          child: AnimatedSwitcher(
-                            duration: reduceMotion
-                                ? Duration.zero
-                                : const Duration(milliseconds: 200),
-                            switchInCurve: Curves.easeOutCubic,
-                            switchOutCurve: Curves.easeOutCubic,
-                            layoutBuilder: (child, previous) => Stack(
-                              fit: StackFit.expand,
-                              children: [...previous, ?child],
-                            ),
-                            child: lyricsVisible
-                                ? const MusicLyricsPanel(
-                                    key: ValueKey('visible_lyrics'),
-                                  )
-                                : const SizedBox.shrink(
-                                    key: ValueKey('hidden_lyrics'),
-                                  ),
-                          ),
-                        ),
-                      ),
                     ),
                     MorphPositioned(
                       motion: _layoutMotion,
@@ -402,16 +417,19 @@ extension _PlayerRendering on _PlayerViewState {
                       height: AppState.isNothingStyle
                           ? 0.0
                           : (nextUpOccupied ? 48.0 : 0.0),
-                      child: _followLyrics(
-                        IgnorePointer(
-                          ignoring: !nextUpVisible,
-                          child: nextUpConfigured || nextUpOccupied
-                              ? MusicNextUpPanel(
-                                  presenceAnimation: _nextUpMotion.animation,
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                      ),
+                      child: AppState.isNothingStyle
+                          ? const SizedBox.shrink()
+                          : _followLyrics(
+                              IgnorePointer(
+                                ignoring: !nextUpVisible,
+                                child: nextUpConfigured || nextUpOccupied
+                                    ? MusicNextUpPanel(
+                                        presenceAnimation:
+                                            _nextUpMotion.animation,
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                            ),
                     ),
                     MorphPositioned(
                       motion: _layoutMotion,
@@ -432,6 +450,7 @@ extension _PlayerRendering on _PlayerViewState {
                             ),
                       ),
                     ),
+                    const Positioned.fill(child: LyricGlowOverlay()),
                   ],
                 ),
               ),
@@ -738,6 +757,7 @@ extension _PlayerRendering on _PlayerViewState {
                           frame: _styleSweepFrame!,
                           progress: _styleSweepController,
                           lineColor: AppState.currentScheme.onSurface,
+                          fromRight: _styleSweepFromRight,
                         ),
                       ),
                   ],

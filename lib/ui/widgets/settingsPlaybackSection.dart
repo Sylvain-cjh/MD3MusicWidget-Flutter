@@ -30,6 +30,7 @@ extension _SettingsPlaybackSection on _SettingsPanelState {
       if (Platform.isWindows) ...[
         _buildDivider(),
         _buildAudioOutputSelector(),
+        if (!AppState.liveMode) ...[
         _buildDivider(),
         MergeSemantics(
           child: _buildSwitchRow(
@@ -42,7 +43,9 @@ extension _SettingsPlaybackSection on _SettingsPanelState {
             },
           ),
         ),
+        ],
       ],
+      if (!AppState.isNothingStyle) ...[
       _buildDivider(),
       _buildSwitchRow(
         SettingsLabels.trackTextAnimations,
@@ -99,6 +102,7 @@ extension _SettingsPlaybackSection on _SettingsPanelState {
           ],
         ),
       ),
+      ],
       if (!AppState.isNothingStyle) ...[
         _buildDivider(),
         _buildDropdownRow<CoverTransitionStyle>(
@@ -112,6 +116,7 @@ extension _SettingsPlaybackSection on _SettingsPanelState {
           _coverTransitionEntries(),
         ),
       ],
+      if (!AppState.isNothingStyle) ...[
       _buildDivider(),
       _buildSwitchRow(
         SettingsLabels.coverVolumeEnabled,
@@ -140,6 +145,8 @@ extension _SettingsPlaybackSection on _SettingsPanelState {
           onChangeEnd: widget.onVisualChanged,
         ),
       ),
+      ],
+      if (!AppState.liveMode) ...[
       _buildDivider(),
       _buildSwitchRow(
         SettingsLabels.playbackControls,
@@ -150,6 +157,7 @@ extension _SettingsPlaybackSection on _SettingsPanelState {
           widget.onLayoutChanged();
         },
       ),
+      ],
       if (!AppState.isNothingStyle) ...[
         _buildDivider(),
         if (MediaCapability.supports(

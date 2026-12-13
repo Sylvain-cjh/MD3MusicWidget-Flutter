@@ -62,6 +62,8 @@ enum MD3ProgressStyle { linear, pill, segmented }
 
 enum LyricsPresentation { line, apple }
 
+enum NothingCoverStyle { halftone, original, mono, duotone }
+
 enum NothingProgressStyle {
   segmented,
   line,

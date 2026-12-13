@@ -25,25 +25,24 @@ class _NothingTransport extends StatefulWidget {
 }
 
 class _NothingTransportState extends State<_NothingTransport> {
-  bool? _pendingPlaying;
-  Timer? _pendingTimer;
+  final _playback = PlaybackFeedbackController();
 
-  bool get _displayPlaying => _pendingPlaying ?? AppState.isPlaying;
+  bool get _displayPlaying => _playback.displayPlaying();
 
-  void _toggle() {
-    final target = !_displayPlaying;
-    setState(() => _pendingPlaying = target);
-    _pendingTimer?.cancel();
-    _pendingTimer = Timer(const Duration(seconds: 2), () {
-      if (mounted) setState(() => _pendingPlaying = null);
-    });
-    AppState.sendCommand(MediaCommand.togglePlayPause).then((accepted) {
-      if (!mounted) return;
-      if (!accepted || AppState.isPlaying == target) {
-        setState(() => _pendingPlaying = null);
-      }
-    });
+  @override
+  void initState() {
+    super.initState();
+    _playback.addListener(_onPlayback);
+    AppState.playbackRevision.addListener(_onSnapshot);
   }
+
+  void _onPlayback() {
+    if (mounted) setState(() {});
+  }
+
+  void _onSnapshot() => _playback.onSnapshot();
+
+  void _toggle() => _playback.toggle();
 
   void _command(MediaCommand command) {
     unawaited(AppState.sendCommand(command));
@@ -51,7 +50,9 @@ class _NothingTransportState extends State<_NothingTransport> {
 
   @override
   void dispose() {
-    _pendingTimer?.cancel();
+    AppState.playbackRevision.removeListener(_onSnapshot);
+    _playback.removeListener(_onPlayback);
+    _playback.dispose();
     super.dispose();
   }
 
@@ -122,6 +123,7 @@ class _NothingOutputLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (AppState.liveMode) return const SizedBox.shrink();
     return ListenableBuilder(
       listenable: AppState.audioOutputs,
       builder: (context, _) {

@@ -197,22 +197,26 @@ extension _PlayerArtwork on _PlayerViewState {
     ArtworkRequest request, {
     required bool persistSource,
   }) async {
+    final nothing = AppState.isNothingStyle;
     if (!await WidgetDiagnostics.measure(
           'artwork.mainImageReady',
           () => _precacheArtwork(entry.cover),
         ) ||
         !_wantsArtwork(version) ||
-        !await WidgetDiagnostics.measure(
-          'artwork.backgroundImageReady',
-          () => _precacheArtwork(entry.background),
-        ) ||
+        (!nothing &&
+            !await WidgetDiagnostics.measure(
+              'artwork.backgroundImageReady',
+              () => _precacheArtwork(entry.background),
+            )) ||
         !_wantsArtwork(version)) {
       unawaited(_artworkResources.retire(entry.cover));
       unawaited(_artworkResources.retire(entry.background));
       return false;
     }
+    
+    
     Color? tone = entry.averageColor;
-    if (tone == null && !entry.tonePrepared) {
+    if (!nothing && tone == null && !entry.tonePrepared) {
       final saved = await WidgetDiagnostics.measure(
         'artwork.toneLookup',
         () => AppState.backgroundCacheStore.get('tone|$version'),
@@ -231,7 +235,7 @@ extension _PlayerArtwork on _PlayerViewState {
       }
       entry.averageColor = tone;
     }
-    entry.tonePrepared = true;
+    if (!nothing) entry.tonePrepared = true;
     if (!_wantsArtwork(version)) {
       unawaited(_artworkResources.retire(entry.cover));
       unawaited(_artworkResources.retire(entry.background));

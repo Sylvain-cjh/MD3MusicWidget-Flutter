@@ -105,13 +105,13 @@ extension _SettingsNothingShell on _SettingsPanelState {
                       
                       
                       SettingsScrollViewport(
-                        key: ValueKey('nothing_$_selectedSection'),
                         child: ScrollConfiguration(
                           behavior: ScrollConfiguration.of(
                             context,
                           ).copyWith(scrollbars: false),
                           child: ListView(
-                            physics: const BouncingScrollPhysics(),
+                            controller: _nothingSectionScroll,
+                            physics: const ClampingScrollPhysics(),
                             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                             children: sectionWidgets,
                           ),
@@ -182,7 +182,7 @@ extension _SettingsNothingShell on _SettingsPanelState {
                   child: TweenAnimationBuilder<double>(
                     tween: Tween<double>(end: index.toDouble()),
                     duration: duration,
-                    curve: NothingMotion.curve,
+                    curve: NothingMotion.enter,
                     builder: (context, value, _) => Transform.translate(
                       offset: Offset(value * itemWidth, 0),
                       child: Align(
@@ -222,16 +222,13 @@ extension _SettingsNothingShell on _SettingsPanelState {
           child: TweenAnimationBuilder<double>(
             tween: Tween<double>(end: index.toDouble()),
             duration: duration,
-            curve: NothingMotion.curve,
-            builder: (context, value, _) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(height: 4 + value * 46),
-                SizedBox(
-                  height: 46,
-                  child: ColoredBox(color: scheme.onSurface),
-                ),
-              ],
+            curve: NothingMotion.enter,
+            builder: (context, value, _) => Transform.translate(
+              offset: Offset(0, 4 + value * 46),
+              child: SizedBox(
+                height: 46,
+                child: ColoredBox(color: scheme.onSurface),
+              ),
             ),
           ),
         ),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/appState.dart';
 import '../../core/appUiStyle.dart';
 import '../../core/lyricsCoordinator.dart';
+import '../../core/lyricsDocument.dart';
 import '../animations/lyricsContentTransition.dart';
 import '../animations/lyricsSmokeMotion.dart';
 import 'mediaGeometry.dart';
@@ -158,6 +159,28 @@ class _MusicLyricsPanelState extends State<MusicLyricsPanel> {
     AppState.backgroundRevision.removeListener(_onLyricsChanged);
     AppState.playbackRevision.removeListener(_onPlaybackChanged);
     super.dispose();
+  }
+
+  Widget _lineAndCaption(LyricLine? line, Widget child, TextStyle captionStyle) {
+    final caption = lyricCaption(
+      line,
+      roman: AppState.showLyricRoman,
+      translation: AppState.showLyricTranslation,
+    );
+    if (caption == null) return child;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        child,
+        Text(
+          caption,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: captionStyle,
+        ),
+      ],
+    );
   }
 
   String _displayText(LyricsState state) {
@@ -329,6 +352,11 @@ class _MusicLyricsPanelState extends State<MusicLyricsPanel> {
             overflow: TextOverflow.ellipsis,
             style: ink,
           );
+    final caption = lyricCaption(
+      line,
+      roman: AppState.showLyricRoman,
+      translation: AppState.showLyricTranslation,
+    );
     return ColoredBox(
       color: scheme.surface,
       child: Row(
@@ -351,7 +379,25 @@ class _MusicLyricsPanelState extends State<MusicLyricsPanel> {
                         )
                       : ValueKey((playback, lineKey)),
                   alignment: Alignment.centerLeft,
-                  child: body,
+                  child: caption == null
+                      ? body
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            body,
+                            Text(
+                              caption,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: NothingTokens.mono(
+                                const TextStyle(inherit: false),
+                                fontSize: NothingTokens.captionSize,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
                 ),
               ),
             ),
@@ -538,7 +584,9 @@ class _MusicLyricsPanelState extends State<MusicLyricsPanel> {
                                 : state.currentLine?.isWordTimed == true &&
                                       AppState.wordLyricsEnabled
                                 ? PixelAlignedText(
-                                    child: WordTimedLyricsText(
+                                    child: _lineAndCaption(
+                                      state.currentLine,
+                                      WordTimedLyricsText(
                                       line: state.currentLine!,
                                       style: AppState.lyricsTextStyle(
                                         scheme.onSurface,
@@ -570,17 +618,27 @@ class _MusicLyricsPanelState extends State<MusicLyricsPanel> {
                                       playbackChanges:
                                           AppState.playbackRevision,
                                     ),
-                                  )
+                                    AppState.lyricsTextStyle(
+                                      scheme.onSurfaceVariant,
+                                    ).copyWith(fontSize: 12),
+                                  ),
+                                )
                                 : PixelAlignedText(
-                                    child: Text(
-                                      displayText,
-                                      maxLines: 2,
-                                      textHeightBehavior:
-                                          AppState.crispTextHeightBehavior,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppState.lyricsTextStyle(
-                                        scheme.onSurface,
+                                    child: _lineAndCaption(
+                                      state.currentLine,
+                                      Text(
+                                        displayText,
+                                        maxLines: 2,
+                                        textHeightBehavior:
+                                            AppState.crispTextHeightBehavior,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppState.lyricsTextStyle(
+                                          scheme.onSurface,
+                                        ),
                                       ),
+                                      AppState.lyricsTextStyle(
+                                        scheme.onSurfaceVariant,
+                                      ).copyWith(fontSize: 12),
                                     ),
                                   ),
                           ),

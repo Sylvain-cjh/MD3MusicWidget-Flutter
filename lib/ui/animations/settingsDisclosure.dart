@@ -46,15 +46,21 @@ class _SettingsDisclosureState extends State<SettingsDisclosure>
       
       
       final bool nothing = AppState.isNothingStyle;
+      
+      
       _progress
           .animateTo(
             target,
             duration: nothing
                 ? (open ? NothingMotion.surface : NothingMotion.section)
-                : MediaMotionTokens.settingsDuration(open),
+                : (open
+                      ? MediaMotionTokens.settingsDisclosure
+                      : const Duration(milliseconds: 240)),
             curve: nothing
-                ? NothingMotion.curve
-                : MediaMotionTokens.settingsSurfaceCurve,
+                ? (open ? NothingMotion.curve : NothingMotion.enter)
+                : (open
+                      ? MediaMotionTokens.settingsSurfaceCurve
+                      : const Cubic(0.22, 1, 0.32, 1)),
           )
           .orCancel
           .then(
@@ -106,27 +112,31 @@ class _SettingsDisclosureState extends State<SettingsDisclosure>
           child: widget.child,
           builder: (context, child) {
             final position = _progress.value;
+            final travel = _reduced ? 0.0 : 22 * (1 - position);
+            final towardPlayer = widget.axis == Axis.vertical
+                ? Offset(0, widget.open ? travel * 0.35 : -travel)
+                : Offset(
+                    widget.fromLeft
+                        ? (widget.open ? -travel * 0.35 : travel)
+                        : (widget.open ? travel * 0.35 : -travel),
+                    0,
+                  );
             if (!AppState.isNothingStyle) {
               
-              final delta = _reduced ? 0.0 : 18 * (1 - position);
+              
               return TickerMode(
                 enabled: widget.open || _progress.isAnimating,
                 child: ClipRect(
                   child: Opacity(
-                    opacity: MediaMotionTokens.surfaceOpacityCurve.transform(
-                      position,
-                    ),
+                    opacity: position.clamp(0.0, 1.0),
                     child: Transform.translate(
-                      offset: widget.axis == Axis.vertical
-                          ? Offset(0, delta)
-                          : Offset(widget.fromLeft ? -delta : delta, 0),
+                      offset: towardPlayer,
                       child: child,
                     ),
                   ),
                 ),
               );
             }
-            
             
             
             
@@ -138,7 +148,7 @@ class _SettingsDisclosureState extends State<SettingsDisclosure>
                   fromLeft: widget.fromLeft,
                   progress: _reduced ? 1.0 : position,
                 ),
-                child: child,
+                child: Transform.translate(offset: towardPlayer, child: child),
               ),
             );
           },

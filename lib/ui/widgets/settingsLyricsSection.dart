@@ -41,6 +41,100 @@ extension _SettingsLyricsSection on _SettingsPanelState {
               ],
             ),
             _buildDivider(),
+            _buildOptionalSetting(
+              visible: AppState.lyricsPresentation == LyricsPresentation.apple,
+              child: Column(
+                children: [
+                  _buildSwitchRow(
+                    SettingsLabels.lyricLetterRise,
+                    SettingsDescriptions.lyricLetterRise,
+                    AppState.lyricLetterRise,
+                    (value) {
+                      _updateLyricsVisual(() => AppState.lyricLetterRise = value);
+                    },
+                  ),
+                  _buildDivider(),
+                ],
+              ),
+            ),
+            _buildSwitchRow(
+              SettingsLabels.lyricTranslation,
+              SettingsDescriptions.lyricTranslation,
+              AppState.showLyricTranslation,
+              (value) {
+                _updateLyricsVisual(() => AppState.showLyricTranslation = value);
+              },
+            ),
+            _buildDivider(),
+            _buildSwitchRow(
+              SettingsLabels.lyricRoman,
+              SettingsDescriptions.lyricRoman,
+              AppState.showLyricRoman,
+              (value) {
+                _updateLyricsVisual(() => AppState.showLyricRoman = value);
+              },
+            ),
+            _buildDivider(),
+            _buildSwitchRow(
+              SettingsLabels.lyricTrackOffset,
+              SettingsDescriptions.lyricOffset,
+              AppState.lyricTrackOffsetEnabled,
+              (value) {
+                _updateLyricsVisual(
+                  () => AppState.lyricTrackOffsetEnabled = value,
+                );
+              },
+            ),
+            _buildOptionalSetting(
+              visible:
+                  AppState.lyricTrackOffsetEnabled &&
+                  AppState.currentPlatformTrack != null,
+              child: _buildContinuousSliderRow(
+                title: SettingsLabels.lyricTrackOffsetAmount,
+                subtitle: SettingsDescriptions.lyricOffset,
+                value:
+                    (AppState.lyricOffsetByTrack[AppState
+                            .currentPlatformTrack
+                            ?.contextIdentity] ??
+                        0) /
+                    1000,
+                min: -5,
+                max: 5,
+                divisions: 200,
+                resetValue: 0,
+                sliderKey: const ValueKey('lyric_track_offset_slider'),
+                valueLabel: (value) =>
+                    '${value > 0 ? '+' : ''}${value.toStringAsFixed(3)} 秒',
+                inputFractionDigits: 3,
+                inputSuffix: '秒',
+                onChanged: (value) {
+                  final id = AppState.currentPlatformTrack?.contextIdentity;
+                  if (id == null) return;
+                  _updateLyricsVisual(
+                    () => AppState.lyricOffsetByTrack[id] = value * 1000,
+                  );
+                },
+              ),
+            ),
+            if (AppState.currentPlatformTrack != null) ...[
+            _buildDivider(),
+            _buildSwitchRow(
+              SettingsLabels.lyricBind,
+              SettingsDescriptions.lyricBind,
+              AppState.currentLyricsBound,
+              (value) {
+                if (value) {
+                  AppState.bindCurrentLyrics();
+                } else {
+                  AppState.unbindCurrentLyrics();
+                }
+                AppState.refreshLyrics();
+                unawaited(AppState.saveSettings());
+                widget.onVisualChanged();
+              },
+            ),
+            ],
+            _buildDivider(),
             _buildSwitchRow(
               SettingsLabels.hideUnavailableLyrics,
               SettingsDescriptions.hideUnavailableLyrics,
@@ -129,7 +223,8 @@ extension _SettingsLyricsSection on _SettingsPanelState {
               visible:
                   _hasWordTiming &&
                   AppState.wordLyricsEnabled &&
-                  !AppState.isNothingStyle,
+                  !AppState.isNothingStyle &&
+                  AppState.lyricsPresentation == LyricsPresentation.line,
               child: Column(
                 children: [
                   _buildSwitchRow(
@@ -204,6 +299,7 @@ extension _SettingsLyricsSection on _SettingsPanelState {
                 () => AppState.lyricsOffsetMs = (value * 1000).roundToDouble(),
               ),
             ),
+            if (AppState.lyricsPresentation == LyricsPresentation.line) ...[
             _buildDivider(),
             _buildSwitchRow(
               SettingsLabels.lyricsLinkAnimations,
@@ -255,6 +351,7 @@ extension _SettingsLyricsSection on _SettingsPanelState {
                 ],
               ),
             ),
+            ],
             _buildDivider(),
             if (!AppState.isNothingStyle)
               _buildSwitchRow(

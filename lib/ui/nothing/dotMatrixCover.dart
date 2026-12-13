@@ -6,6 +6,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../core/appModels.dart';
+
 
 
 
@@ -219,33 +221,124 @@ List<double> normaliseGrid(List<double> cells) {
 }
 
 
+final class DotSample {
+  const DotSample(this.cells, this.colors);
+  final List<double> cells;
+  final List<Color> colors;
+}
+
+
+abstract final class DotCoverStats {
+  static int sampleStarts = 0;
+  static int sampleBuilds = 0;
+
+  static void reset() {
+    sampleStarts = 0;
+    sampleBuilds = 0;
+  }
+}
+
+final Expando<DotSample> _dotSamples = Expando<DotSample>();
+final Expando<DotSample> _dotSamplesByBytes = Expando<DotSample>();
+final _dotSamplesByFingerprint = <int, DotSample>{};
+const _dotSampleBudget = 8;
+
+DotSample? cachedDotSample(ImageProvider provider) => _lookupSample(provider);
+
+
+Rect coverSampleRect(int width, int height) {
+  final side = math.min(width, height).toDouble();
+  return Rect.fromLTWH((width - side) / 2, (height - side) / 2, side, side);
+}
+
+int _fingerprint(Uint8List bytes) {
+  var hash = bytes.length;
+  for (var i = 0; i < bytes.length; i++) {
+    hash = 0x1fffffff & (hash * 31 + bytes[i]);
+  }
+  return hash;
+}
+
+DotSample? _lookupSample(ImageProvider provider) {
+  final direct = _dotSamples[provider];
+  if (direct != null) return direct;
+  if (provider is! MemoryImage) return null;
+  final byBytes = _dotSamplesByBytes[provider.bytes];
+  if (byBytes != null) {
+    _dotSamples[provider] = byBytes;
+    return byBytes;
+  }
+  final byHash = _dotSamplesByFingerprint[_fingerprint(provider.bytes)];
+  if (byHash != null) {
+    _dotSamples[provider] = byHash;
+    _dotSamplesByBytes[provider.bytes] = byHash;
+    return byHash;
+  }
+  return null;
+}
+
+void _rememberSample(ImageProvider provider, DotSample sample) {
+  _dotSamples[provider] = sample;
+  if (provider is! MemoryImage) return;
+  _dotSamplesByBytes[provider.bytes] = sample;
+  _dotSamplesByFingerprint[_fingerprint(provider.bytes)] = sample;
+  while (_dotSamplesByFingerprint.length > _dotSampleBudget) {
+    _dotSamplesByFingerprint.remove(_dotSamplesByFingerprint.keys.first);
+  }
+}
+
+
+
 Future<_CoverPixels?> _rgbaOf(ImageProvider provider) {
   final completer = Completer<_CoverPixels?>();
   final stream = provider.resolve(ImageConfiguration.empty);
   late final ImageStreamListener listener;
   listener = ImageStreamListener(
     (info, synchronousCall) {
-      final image = info.image;
-      image
-          .toByteData(format: ui.ImageByteFormat.rawRgba)
-          .then(
-            (data) {
-              if (completer.isCompleted) return;
-              completer.complete(
-                data == null
-                    ? null
-                    : _CoverPixels(
-                        data.buffer.asUint8List(),
-                        image.width,
-                        image.height,
-                      ),
-              );
-            },
-            onError: (Object error) {
-              if (!completer.isCompleted) completer.complete(null);
-            },
+      () async {
+        ui.Image? scaled;
+        ui.Picture? picture;
+        try {
+          var image = info.image;
+          final crop = image.width != image.height ||
+              image.width > 120 ||
+              image.height > 120;
+          if (crop) {
+            final source = coverSampleRect(image.width, image.height);
+            final destSide = math.min(120.0, source.width);
+            final recorder = ui.PictureRecorder();
+            Canvas(recorder).drawImageRect(
+              image,
+              source,
+              Rect.fromLTWH(0, 0, destSide, destSide),
+              Paint()..filterQuality = FilterQuality.low,
+            );
+            picture = recorder.endRecording();
+            scaled = await picture.toImage(destSide.round(), destSide.round());
+            image = scaled;
+          }
+          final data = await image.toByteData(
+            format: ui.ImageByteFormat.rawRgba,
           );
-      stream.removeListener(listener);
+          if (completer.isCompleted) return;
+          completer.complete(
+            data == null
+                ? null
+                : _CoverPixels(
+                    data.buffer.asUint8List(),
+                    image.width,
+                    image.height,
+                  ),
+          );
+        } catch (_) {
+          if (!completer.isCompleted) completer.complete(null);
+        } finally {
+          picture?.dispose();
+          scaled?.dispose();
+          info.dispose();
+          stream.removeListener(listener);
+        }
+      }();
     },
     onError: (Object error, StackTrace? stack) {
       if (!completer.isCompleted) completer.complete(null);
@@ -263,11 +356,15 @@ class DotMatrixCover extends StatefulWidget {
     required this.provider,
     required this.brightness,
     required this.inkColor,
+    this.style = NothingCoverStyle.halftone,
+    this.accent = const Color(0xFFD71921),
   });
 
   final ImageProvider provider;
   final Brightness brightness;
   final Color inkColor;
+  final NothingCoverStyle style;
+  final Color accent;
 
   @override
   State<DotMatrixCover> createState() => _DotMatrixCoverState();
@@ -298,19 +395,37 @@ class _DotMatrixCoverState extends State<DotMatrixCover> {
   @override
   void initState() {
     super.initState();
-    _sample();
+    if (widget.style != NothingCoverStyle.original) _sample();
   }
 
   @override
   void didUpdateWidget(DotMatrixCover oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.provider != widget.provider) _sample();
+    if (oldWidget.provider != widget.provider) {
+      _token++;
+      _cells = null;
+      _colors = null;
+      _sampled = null;
+    }
+    if (widget.style == NothingCoverStyle.original) return;
+    if (_cells == null || _sampled != widget.provider) _sample();
   }
 
   Future<void> _sample() async {
+    if (widget.style == NothingCoverStyle.original) return;
+    DotCoverStats.sampleStarts++;
     final provider = widget.provider;
     _sampled = provider;
     final token = ++_token;
+    final cached = _lookupSample(provider);
+    if (cached != null) {
+      if (!mounted || token != _token) return;
+      setState(() {
+        _cells = cached.cells;
+        _colors = cached.colors;
+      });
+      return;
+    }
     final pixels = await _rgbaOf(provider);
     if (!mounted || token != _token || _sampled != provider) return;
     if (pixels == null) {
@@ -346,6 +461,9 @@ class _DotMatrixCoverState extends State<DotMatrixCover> {
       'grid ${low.toStringAsFixed(3)}..${high.toStringAsFixed(3)} '
       'mean ${(sum / cells.length).toStringAsFixed(3)}',
     );
+    final sample = DotSample(cells, colours);
+    DotCoverStats.sampleBuilds++;
+    _rememberSample(provider, sample);
     setState(() {
       _cells = cells;
       _colors = colours;
@@ -354,6 +472,9 @@ class _DotMatrixCoverState extends State<DotMatrixCover> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.style == NothingCoverStyle.original) {
+      return Image(image: widget.provider, fit: BoxFit.cover);
+    }
     final cells = _cells;
     return RepaintBoundary(
       child: CustomPaint(
@@ -364,6 +485,9 @@ class _DotMatrixCoverState extends State<DotMatrixCover> {
                 colors: _colors!,
                 grid: dotMatrixGrid,
                 brightness: widget.brightness,
+                style: widget.style,
+                ink: widget.inkColor,
+                accent: widget.accent,
               ),
         child: const SizedBox.expand(),
       ),
@@ -378,12 +502,18 @@ class DotMatrixPainter extends CustomPainter {
     required this.colors,
     required this.grid,
     required this.brightness,
+    this.style = NothingCoverStyle.halftone,
+    this.ink = const Color(0xFF111111),
+    this.accent = const Color(0xFFD71921),
   });
 
   final List<double> cells;
   final List<Color> colors;
   final int grid;
   final Brightness brightness;
+  final NothingCoverStyle style;
+  final Color ink;
+  final Color accent;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -403,7 +533,12 @@ class DotMatrixPainter extends CustomPainter {
         );
         final radius = step * dotRadiusFraction(ink, brightness);
         if (radius < 0.2) continue;
-        paint.color = limitHighlight(colors[index], brightness);
+        final color = switch (style) {
+          NothingCoverStyle.mono => this.ink,
+          NothingCoverStyle.duotone => ink > 0.55 ? accent : this.ink,
+          _ => limitHighlight(colors[index], brightness),
+        };
+        paint.color = color;
         canvas.drawCircle(offset, radius, paint);
       }
     }
@@ -414,7 +549,10 @@ class DotMatrixPainter extends CustomPainter {
       !identical(oldDelegate.cells, cells) ||
       !identical(oldDelegate.colors, colors) ||
       oldDelegate.brightness != brightness ||
-      oldDelegate.grid != grid;
+      oldDelegate.grid != grid ||
+      oldDelegate.style != style ||
+      oldDelegate.ink != ink ||
+      oldDelegate.accent != accent;
 }
 
 

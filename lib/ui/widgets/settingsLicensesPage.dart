@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
 import '../../core/appState.dart';
 import 'settingsLabels.dart';
@@ -39,6 +40,12 @@ class _LicensesPageState extends State<_LicensesPage> {
       }
     }
     return {
+      'MD3 Music Widget · J3.H': [
+        for (final file in ['LICENSE', 'NOTICE'])
+          LicenseEntryWithLineBreaks(const [
+            'MD3 Music Widget',
+          ], await rootBundle.loadString(file)),
+      ],
       for (final package
           in groups.keys.toList()
             ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())))

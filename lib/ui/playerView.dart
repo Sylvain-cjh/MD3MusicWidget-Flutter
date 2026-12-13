@@ -43,6 +43,7 @@ import 'widgets/lockedAspectResizeArea.dart';
 import 'widgets/trackControls.dart';
 import 'widgets/playbackPauseShade.dart';
 import 'widgets/musicLyricsPanel.dart';
+import 'widgets/appleLyricsStage.dart';
 import 'widgets/musicNextUpPanel.dart';
 import 'widgets/spectrumPerformanceRow.dart';
 import 'widgets/slideMenu.dart';
@@ -143,6 +144,7 @@ class _PlayerViewState extends State<PlayerView>
   final GlobalKey _windowCaptureKey = GlobalKey();
   late final AnimationController _styleSweepController;
   ui.Image? _styleSweepFrame;
+  bool _styleSweepFromRight = false;
   bool _styleSweepPending = false;
   bool _suppressThemeAnimation = false;
   bool _settingsTransitionActive = false;
@@ -254,7 +256,7 @@ class _PlayerViewState extends State<PlayerView>
     }
 
     _styleSweepController = AnimationController(
-      duration: const Duration(milliseconds: 300),
+      duration: const Duration(milliseconds: 560),
       vsync: this,
     )..addStatusListener(_onStyleSweepStatus);
 
@@ -411,9 +413,32 @@ class _PlayerViewState extends State<PlayerView>
         frame?.dispose();
         return;
       }
+      if (value != AppUiStyle.nothing) {
+        final version = AppState.currentCoverVersion;
+        final background = AppState.bgBlurProvider;
+        if (background != null && version.isNotEmpty) {
+          await _precacheArtwork(background);
+        }
+        if (!mounted) {
+          frame?.dispose();
+          return;
+        }
+        
+        if (AppState.currentCoverVersion != version) {
+          final latest = AppState.bgBlurProvider;
+          if (latest != null && latest != background) {
+            await _precacheArtwork(latest);
+          }
+          if (!mounted) {
+            frame?.dispose();
+            return;
+          }
+        }
+      }
       _updateState(() {
         AppState.uiStyle = value;
         _suppressThemeAnimation = true;
+        _styleSweepFromRight = value != AppUiStyle.nothing;
         _styleSweepFrame?.dispose();
         _styleSweepFrame = frame;
       });

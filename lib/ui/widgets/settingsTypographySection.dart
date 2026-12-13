@@ -60,6 +60,7 @@ extension _SettingsTypographySection on _SettingsPanelState {
                   widget.onVisualChanged();
                 },
         ),
+      if (!AppState.isNothingStyle) ...[
       _buildDivider(),
       _buildContinuousSliderRow(
         title: SettingsLabels.titleWeight,
@@ -114,6 +115,7 @@ extension _SettingsTypographySection on _SettingsPanelState {
           ),
         ),
       ),
+      ],
       Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(

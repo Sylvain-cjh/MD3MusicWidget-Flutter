@@ -21,11 +21,11 @@ final class SettingsLabels {
   static const aboutCheckUpdate = '检查更新';
   static const aboutCheckingUpdate = '正在检查…';
   static const aboutUpToDate = '当前没有可用更新';
-  static const aboutNoPublicRelease = '没有查到公开的正式发行。';
-  static const aboutUpdateFailed = '未能检查更新，请稍后再试。';
+  static const aboutNoPublicRelease = '没有查到公开的正式发行';
+  static const aboutUpdateFailed = '未能检查更新，请稍后再试';
   static const aboutViewUpdate = '查看发行页';
   static String aboutUpdateAvailable(String version) => '发现新版本 $version';
-  static const aboutLicenses = '开源许可';
+  static const aboutLicenses = '软件许可';
 
   
   static const windowGroup = '窗口与布局';
@@ -54,6 +54,22 @@ final class SettingsLabels {
   static const uiStyleMaterial = 'Material';
   static const uiStyleNothing = 'Nothing';
   static const nothingCoverSpin = '封面自转';
+  static const nothingCoverStyle = '封面样式';
+  static const nothingCoverHalftone = '彩色半调';
+  static const nothingCoverOriginal = '原始封面';
+  static const nothingCoverMono = '单色半调';
+  static const nothingCoverDuotone = '双色印刷';
+  static const liveMode = 'Live 模式';
+  static const scenePreset = '场景预设';
+  static const lyricTranslation = '翻译歌词';
+  static const lyricLetterRise = '逐字上浮';
+  static const lyricRoman = '罗马音';
+  static const lyricTrackOffset = '单曲歌词偏移';
+  static const lyricTrackOffsetAmount = '当前歌曲偏移';
+  static const lyricBind = '绑定当前歌词';
+  static const showPlaybackDiagnostics = '播放诊断';
+  static const sceneSave = '保存当前场景';
+  static const playbackDiagnostics = '播放诊断';
   static const nothingProgressStyle = '进度条样式';
   static const nothingProgressSegmented = '分段刻度';
   static const nothingProgressLine = '细线游标';
@@ -190,9 +206,9 @@ final class SettingsLabels {
   static const wordLyricsInactive = '未唱部分明暗';
   static const lyricsOffset = '歌词时间微调';
   static const lyricsProvider = '歌词提供商';
-  static const providerLrclib = 'LRCLIB · 在线';
+  static const providerLrclib = 'LRCLIB';
   static const providerLocal = '本地 LRC';
-  static const providerQqMusic = 'QQ 音乐 · beta';
+  static const providerQqMusic = 'QQ 音乐';
   static const localLyricsDirectory = '本地歌词目录';
   static const lyricsLinkAnimations = '进出动画使用同一预设';
   static const lyricsTransition = '歌词切换动画';

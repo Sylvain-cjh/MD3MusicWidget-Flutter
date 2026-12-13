@@ -37,8 +37,8 @@ abstract final class LyricsSmokeLetters {
           letters.last += cluster;
         }
       } else {
-        
-        return [word];
+        letters.add(prefix + cluster);
+        prefix = '';
       }
     }
     final count = letters.length;

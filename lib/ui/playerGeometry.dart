@@ -424,7 +424,9 @@ extension _PlayerGeometry on _PlayerViewState {
       if (render is! RenderBackdropCaptureBoundary || !render.hasSize) {
         return null;
       }
-      final ratio = MediaQuery.devicePixelRatioOf(context);
+      
+      
+      const ratio = 1.0;
       final origin =
           bounds.topLeft +
           render.localToGlobal(Offset.zero) -
